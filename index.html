@@ -736,7 +736,7 @@
         <div class="status-chips">
           <div class="chip ok" id="chipFps">FPS <strong>--</strong></div>
           <div class="chip" id="chipTier">TIER <strong>AUTO</strong></div>
-          <div class="chip" id="chipTracker">TRACK <strong>DEMO</strong></div>
+          <div class="chip" id="chipTracker">TRACK <strong>CAMERA</strong></div>
           <div class="chip" id="chipPlate">PLATE <strong>READY</strong></div>
         </div>
 
@@ -866,8 +866,8 @@
           <div class="section-card">
             <div class="section-label"><span>Video Input Source</span></div>
             <div class="btn-row" style="margin-bottom:8px;">
-              <button class="btn active" id="btnSourceDemo">Demo Studio</button>
-              <button class="btn" id="btnSourceCamera">Live Camera</button>
+              <button class="btn active" id="btnSourceCamera">Live Camera</button>
+              <button class="btn" id="btnSourceDemo">Demo Studio</button>
             </div>
             <div class="btn-row" style="margin-bottom:8px;">
               <button class="btn" id="btnFlipCamera">Flip Front/Rear</button>
@@ -901,8 +901,8 @@
             <div class="control-row">
               <div class="control-head"><span>Tracker Backend</span></div>
               <select id="selTracker">
+                <option value="mediapipe" selected>MediaPipe Vision (Real Person AI)</option>
                 <option value="offline">Offline Adaptive (YCbCr + Motion)</option>
-                <option value="mediapipe">MediaPipe Vision (CDN w/ Fallback)</option>
               </select>
             </div>
             <div class="control-row">
@@ -1038,10 +1038,10 @@
     };
 
     const state = {
-      source: 'demo',            // 'demo' | 'camera'
+      source: 'camera',          // 'demo' | 'camera'
       facingMode: 'user',        // 'user' | 'environment'
       mirror: true,
-      trackerMode: 'offline',    // 'offline' | 'mediapipe'
+      trackerMode: 'mediapipe',  // 'offline' | 'mediapipe'
       activeMode: 'bats',
       vanishState: 'idle',       // 'idle' | 'vanishing' | 'vanished' | 'restoring'
       vanishProgress: 0,         // 0 = fully visible, 1 = completely vanished
@@ -2251,6 +2251,21 @@
       const fxStart = performance.now();
       fxCtx.clearRect(0, 0, BASE_W, BASE_H);
 
+      // 0. If waiting for live camera stream, show a crisp prompt instead of the virtual character
+      if (state.source === 'camera' && ui.video.readyState < 2) {
+        outCtx.fillStyle = '#070c16';
+        outCtx.fillRect(0, 0, BASE_W, BASE_H);
+        outCtx.fillStyle = '#e2e8f0';
+        outCtx.font = '600 28px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        outCtx.textAlign = 'center';
+        outCtx.fillText('Allow camera access to appear live', BASE_W / 2, BASE_H / 2 - 12);
+        outCtx.fillStyle = '#94a3b8';
+        outCtx.font = '400 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        outCtx.fillText('Click "Live Camera" in Controls → Plate if your browser blocked autoplay.', BASE_W / 2, BASE_H / 2 + 24);
+        outCtx.textAlign = 'left';
+        return;
+      }
+
       // 1. Always render clean background plate to output canvas first
       outCtx.drawImage(plateCanvas, 0, 0, BASE_W, BASE_H);
 
@@ -2990,6 +3005,9 @@
         ui.drawer.classList.add('collapsed');
         $('btnToggleDrawer').classList.remove('active');
       }
+
+      // Immediately request the user's real webcam/front camera on launch
+      startCamera();
 
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(tick);
