@@ -44,7 +44,6 @@
       user-select: none;
     }
 
-    /* Layout Shell */
     .app-shell {
       position: relative;
       display: flex;
@@ -53,7 +52,6 @@
       overflow: hidden;
     }
 
-    /* Main Viewport Stage */
     .stage-wrap {
       position: relative;
       flex: 1 1 auto;
@@ -75,7 +73,6 @@
       background: #04060a;
     }
 
-    /* Hidden processing video */
     #cameraVideo {
       position: absolute;
       width: 1px;
@@ -84,7 +81,6 @@
       pointer-events: none;
     }
 
-    /* Top Floating Bar */
     .top-bar {
       position: absolute;
       top: max(12px, env(safe-area-inset-top));
@@ -98,9 +94,7 @@
       z-index: 20;
     }
 
-    .top-bar > * {
-      pointer-events: auto;
-    }
+    .top-bar > * { pointer-events: auto; }
 
     .brand-pill {
       display: inline-flex;
@@ -189,7 +183,6 @@
     .icon-btn:hover { border-color: var(--border-active); background: rgba(34, 211, 238, 0.12); }
     .icon-btn.active { border-color: var(--accent); background: rgba(34, 211, 238, 0.2); color: #cffafe; }
 
-    /* Bottom Action Dock */
     .bottom-dock {
       position: absolute;
       bottom: max(14px, env(safe-area-inset-bottom));
@@ -252,7 +245,6 @@
       color: #fecdd3;
     }
 
-    /* Countdown Overlay */
     .countdown-overlay {
       position: absolute;
       inset: 0;
@@ -281,7 +273,6 @@
       letter-spacing: 0.02em;
     }
 
-    /* Debug HUD Overlay */
     .debug-hud {
       position: absolute;
       top: 62px;
@@ -335,7 +326,6 @@
       display: block;
     }
 
-    /* Progress Indicator */
     .vanish-progress-pill {
       position: absolute;
       bottom: 72px;
@@ -371,7 +361,6 @@
       border-radius: 99px;
     }
 
-    /* Right Collapsible Drawer */
     .drawer {
       position: relative;
       width: var(--drawer-w);
@@ -384,9 +373,7 @@
       transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), margin-right 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       flex-shrink: 0;
     }
-    .drawer.collapsed {
-      margin-right: calc(-1 * var(--drawer-w));
-    }
+    .drawer.collapsed { margin-right: calc(-1 * var(--drawer-w)); }
 
     .drawer-header {
       padding: 12px 14px;
@@ -458,12 +445,7 @@
       align-items: center;
     }
 
-    /* Mode Selector Grid */
-    .mode-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 6px;
-    }
+    .mode-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
     .mode-card {
       display: flex;
       align-items: center;
@@ -508,10 +490,7 @@
       border: 1px solid var(--border);
     }
 
-    /* Controls */
-    .control-row {
-      margin-bottom: 10px;
-    }
+    .control-row { margin-bottom: 10px; }
     .control-row:last-child { margin-bottom: 0; }
     .control-head {
       display: flex;
@@ -589,11 +568,7 @@
     .switch input:checked + .slider-pill { background: var(--accent); }
     .switch input:checked + .slider-pill::before { transform: translateX(16px); background: #04131c; }
 
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .btn {
       padding: 8px 10px;
       border-radius: 8px;
@@ -610,7 +585,6 @@
     .btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(148,163,184,0.38); }
     .btn.active { background: rgba(34, 211, 238, 0.18); border-color: var(--accent); color: #cffafe; }
     .btn.primary { background: var(--accent); color: #04131c; border-color: transparent; }
-    .btn.danger { background: rgba(244, 63, 94, 0.18); border-color: rgba(244, 63, 94, 0.5); color: #fecdd3; }
 
     select, input[type="text"], input[type="url"] {
       width: 100%;
@@ -623,15 +597,9 @@
       font-size: 12px;
       outline: none;
     }
-    select:focus, input[type="text"]:focus, input[type="url"]:focus {
-      border-color: var(--accent);
-    }
+    select:focus, input[type="text"]:focus, input[type="url"]:focus { border-color: var(--accent); }
 
-    .seg-pills {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-    }
+    .seg-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
     .seg-pill {
       padding: 6px 4px;
       border-radius: 7px;
@@ -642,11 +610,7 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .seg-pill.active {
-      background: rgba(34, 211, 238, 0.2);
-      border-color: var(--accent);
-      color: #cffafe;
-    }
+    .seg-pill.active { background: rgba(34, 211, 238, 0.2); border-color: var(--accent); color: #cffafe; }
 
     .plate-preview {
       width: 100%;
@@ -687,21 +651,13 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    .helper-note {
-      font-size: 11px;
-      color: var(--text-2);
-      line-height: 1.45;
-      margin-top: 6px;
-    }
+    .helper-note { font-size: 11px; color: var(--text-2); line-height: 1.45; margin-top: 6px; }
 
-    /* Mobile / Narrow Portrait Drawer Adaptation */
     @media (max-width: 820px) {
       .app-shell { flex-direction: column; }
       .drawer {
         position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
+        left: 0; right: 0; bottom: 0;
         width: 100%;
         height: 54vh;
         border-left: none;
@@ -711,9 +667,7 @@
         transform: translateY(0);
         margin-right: 0 !important;
       }
-      .drawer.collapsed {
-        transform: translateY(105%);
-      }
+      .drawer.collapsed { transform: translateY(105%); }
       .status-chips { display: none; }
       .debug-hud { width: 204px; top: 56px; }
     }
@@ -721,12 +675,10 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Main Video & Composite Stage -->
     <main class="stage-wrap" id="stageWrap">
       <video id="cameraVideo" playsinline muted autoplay></video>
       <canvas id="outputCanvas"></canvas>
 
-      <!-- Top Floating Bar -->
       <header class="top-bar">
         <div class="brand-pill">
           <span class="brand-dot" id="liveDot"></span>
@@ -746,14 +698,12 @@
         </div>
       </header>
 
-      <!-- Vanish Progress Indicator -->
       <div class="vanish-progress-pill" id="vanishProgressPill">
         <span id="vanishModeLabel">Bat Swarm Wipe</span>
         <div class="vp-bar"><div class="vp-fill" id="vanishProgressFill"></div></div>
         <span id="vanishProgressPct">0%</span>
       </div>
 
-      <!-- Debug HUD -->
       <aside class="debug-hud" id="debugHud">
         <div class="debug-hud-head">
           <span>DEBUG TELEMETRY</span>
@@ -773,13 +723,11 @@
         <canvas id="debugFpsGraph" width="224" height="38"></canvas>
       </aside>
 
-      <!-- Countdown Overlay -->
       <div class="countdown-overlay" id="countdownOverlay">
         <div class="countdown-num" id="countdownNum">3</div>
         <div class="countdown-sub" id="countdownSub">Step out of frame to capture clean background plate...</div>
       </div>
 
-      <!-- Bottom Quick Action Dock -->
       <nav class="bottom-dock" aria-label="Primary actions">
         <button class="dock-btn" id="btnCapturePlate" title="Capture Clean Plate (C)">Capture Plate</button>
         <button class="dock-btn primary" id="btnVanishNow" title="Trigger Vanish (Space)">Vanish Now</button>
@@ -790,7 +738,6 @@
       </nav>
     </main>
 
-    <!-- Collapsible Side / Bottom Drawer -->
     <aside class="drawer" id="controlDrawer">
       <div class="drawer-header">
         <div class="drawer-title">Studio Controls</div>
@@ -805,7 +752,6 @@
       </div>
 
       <div class="drawer-body">
-        <!-- TAB 1: MODES -->
         <section class="tab-panel active" id="tab-modes">
           <div class="section-card">
             <div class="section-label">
@@ -873,7 +819,6 @@
           </div>
         </section>
 
-        <!-- TAB 2: CAMERA & CLEAN PLATE -->
         <section class="tab-panel" id="tab-camera">
           <div class="section-card">
             <div class="section-label"><span>Video Input Source</span></div>
@@ -885,7 +830,7 @@
               <button class="btn" id="btnFlipCamera">Flip Front/Rear</button>
               <button class="btn active" id="btnMirror">Mirror: ON</button>
             </div>
-            <div class="helper-note">Demo Studio uses an animated synthetic subject + room so all 10 vanish modes & AR overlays run immediately offline or without webcam access.</div>
+            <div class="helper-note">Step out and click Capture Plate so vanishing reveals your empty room.</div>
           </div>
 
           <div class="section-card">
@@ -936,7 +881,6 @@
           </div>
         </section>
 
-        <!-- TAB 3: 3D AR PROPS -->
         <section class="tab-panel" id="tab-ar3d">
           <div class="section-card">
             <div class="section-label"><span>3D Prop & Model Library</span></div>
@@ -975,7 +919,6 @@
           </div>
         </section>
 
-        <!-- TAB 4: ADAPTIVE PERFORMANCE ENGINE -->
         <section class="tab-panel" id="tab-perf">
           <div class="section-card">
             <div class="section-label"><span>Quality Preset & Auto-Governor</span></div>
@@ -1022,15 +965,9 @@
     </aside>
   </div>
 
-  <!-- Toast Notifications -->
   <div class="toast-stack" id="toastStack"></div>
 
   <script type="module">
-    /* =========================================================================
-       VanishAR Studio — Complete Modular Single-File Engine
-       Zero backend dependencies • Offline fallback • Adaptive Governor • 10 Modes
-       ========================================================================= */
-
     const MODES = [
       { id: 'bats',      key: '1', icon: '🦇', name: 'Bat Swarm Wipe',          desc: 'Flock carves & rebuilds user mask',      vGesture: 'Swipe hand left/right',   rGesture: 'Swipe back / open palm' },
       { id: 'dissolve',  key: '2', icon: '✨', name: 'Pixel Dissolve / Ash',    desc: 'Directional noise particle scatter',     vGesture: 'Flick hand up / pinch',   rGesture: 'Spread palm / sweep down' },
@@ -1050,13 +987,13 @@
     };
 
     const state = {
-      source: 'camera',          // 'demo' | 'camera'
-      facingMode: 'user',        // 'user' | 'environment'
+      source: 'camera',
+      facingMode: 'user',
       mirror: true,
-      trackerMode: 'mediapipe',  // 'offline' | 'mediapipe'
+      trackerMode: 'mediapipe',
       activeMode: 'bats',
-      vanishState: 'idle',       // 'idle' | 'vanishing' | 'vanished' | 'restoring'
-      vanishProgress: 0,         // 0 = fully visible, 1 = completely vanished
+      vanishState: 'idle',
+      vanishProgress: 0,
       vanishDuration: 2.8,
       intensity: 1.0,
       holdTrigger: false,
@@ -1067,14 +1004,12 @@
       autoLoop: false,
       autoLoopTimer: 0,
 
-      // Mode 10 (Independent toggle)
       helmetOverlay: false,
-      propType: 'helmet',        // 'helmet' | 'mask' | 'drones' | 'bats' | 'none'
+      propType: 'helmet',
       propScale: 1.0,
       bobAmp: 1.0,
       occlusion: true,
 
-      // Clean plate & segmentation
       countdownSec: 3,
       autoInpaint: true,
       threshold: 36,
@@ -1083,20 +1018,17 @@
       smooth: 0.55,
       hasCustomPlate: false,
 
-      // Performance governor
-      qualityPreset: 'auto',     // 'auto' | 'low' | 'medium' | 'high'
+      qualityPreset: 'auto',
       activeTier: 'medium',
       resScale: 0.75,
       fpsCap: 60,
       bloom: true,
       debugHud: false,
 
-      // Recording
       isRecording: false,
       recStartTime: 0,
       recMimeType: '',
 
-      // Telemetry
       fps: 0,
       fpsHistory: new Array(60).fill(60),
       segMs: 0,
@@ -1106,7 +1038,6 @@
       lastFrameTime: performance.now(),
       elapsed: 0,
 
-      // Tracked anchors (normalized 0..1)
       pose: {
         headX: 0.5, headY: 0.27, headScale: 0.16,
         chestX: 0.5, chestY: 0.48,
@@ -1117,7 +1048,6 @@
       },
     };
 
-    // DOM References
     const $ = (id) => document.getElementById(id);
     const ui = {
       video: $('cameraVideo'),
@@ -1158,7 +1088,6 @@
 
     const outCtx = ui.out.getContext('2d', { willReadFrequently: false });
 
-    // Offscreen Pipeline Canvases
     const createCanvas = (w, h) => {
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
@@ -1172,67 +1101,33 @@
 
     const workCanvas = createCanvas(procW, procH);
     const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
-
     const plateCanvas = createCanvas(procW, procH);
     const plateCtx = plateCanvas.getContext('2d', { willReadFrequently: true });
-
     const maskRawCanvas = createCanvas(procW, procH);
     const maskRawCtx = maskRawCanvas.getContext('2d', { willReadFrequently: true });
-
     const maskSmoothCanvas = createCanvas(procW, procH);
     const maskSmoothCtx = maskSmoothCanvas.getContext('2d', { willReadFrequently: true });
-
     const revealMaskCanvas = createCanvas(procW, procH);
     const revealMaskCtx = revealMaskCanvas.getContext('2d');
-
     const subjectLayerCanvas = createCanvas(procW, procH);
     const subjectLayerCtx = subjectLayerCanvas.getContext('2d');
-
     const fxCanvas = createCanvas(BASE_W, BASE_H);
     const fxCtx = fxCanvas.getContext('2d');
-
     const threeCanvas = createCanvas(BASE_W, BASE_H);
 
-    // Persistent float mask for temporal EMA smoothing
     let prevAlpha = new Float32Array(procW * procH);
     let morphTemp = new Uint8Array(procW * procH);
     let demoRoomBg = createCanvas(BASE_W, BASE_H);
     let demoRoomCtx = demoRoomBg.getContext('2d');
 
-    // Effect entity pools
-    let bats = [];
-    let particles = [];
-    let inkBlobs = [];
-    let shards = [];
-    let decoys = [];
-    let stream = null;
-    let mediaRecorder = null;
-    let recordedChunks = [];
-    let rafId = null;
+    let bats = [], particles = [], inkBlobs = [], shards = [], decoys = [];
+    let stream = null, mediaRecorder = null, recordedChunks = [], rafId = null;
 
-    // MediaPipe handles
-    let mpSegmenter = null;
-    let mpFaceLandmarker = null;
-    let mpHandLandmarker = null;
-    let mpLoading = false;
-    let prevHandPos = null;
-    let handVelHist = [];
-    let prevMotionFrame = null;
+    let mpSegmenter = null, mpFaceLandmarker = null, mpHandLandmarker = null, mpLoading = false;
+    let prevHandPos = null, handVelHist = [], prevMotionFrame = null;
 
-    // Three.js handles
-    let threeState = {
-      ready: false,
-      renderer: null,
-      scene: null,
-      camera: null,
-      anchorGroup: null,
-      props: {},
-      customModel: null,
-    };
+    let threeState = { ready: false, renderer: null, scene: null, camera: null, anchorGroup: null, props: {}, customModel: null };
 
-    /* =========================================================================
-       Toast & Safe Storage Utilities
-       ========================================================================= */
     function toast(msg, kind = 'info') {
       const el = document.createElement('div');
       el.className = `toast ${kind}`;
@@ -1245,44 +1140,24 @@
       }, 3200);
     }
 
-    function savePref(k, v) {
-      try { localStorage.setItem('vanishar_' + k, JSON.stringify(v)); } catch {}
-    }
-
+    function savePref(k, v) { try { localStorage.setItem('vanishar_' + k, JSON.stringify(v)); } catch {} }
     function loadPref(k, fallback) {
-      try {
-        const raw = localStorage.getItem('vanishar_' + k);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch { return fallback; }
+      try { const raw = localStorage.getItem('vanishar_' + k); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
     }
 
-    window.addEventListener('error', (e) => {
-      toast('Runtime note: ' + (e.message || 'Recovered safely'), 'warn');
-    });
-    window.addEventListener('unhandledrejection', (e) => {
-      toast('Async fallback active: ' + (e.reason?.message || 'Network/API unavailable'), 'warn');
-    });
+    window.addEventListener('error', (e) => toast('Runtime note: ' + (e.message || 'Recovered safely'), 'warn'));
+    window.addEventListener('unhandledrejection', (e) => toast('Async fallback active: ' + (e.reason?.message || 'Unavailable'), 'warn'));
 
-    /* =========================================================================
-       Canvas Resizing & Processing Buffers
-       ========================================================================= */
     function resizeProcessingBuffers(scale) {
       const nextW = Math.max(240, Math.round(BASE_W * scale));
       const nextH = Math.max(135, Math.round(BASE_H * scale));
       if (nextW === procW && nextH === procH) return;
-
-      // Preserve existing clean plate on resize
       const tmpPlate = createCanvas(procW, procH);
       tmpPlate.getContext('2d').drawImage(plateCanvas, 0, 0);
-
-      procW = nextW;
-      procH = nextH;
-
+      procW = nextW; procH = nextH;
       [workCanvas, plateCanvas, maskRawCanvas, maskSmoothCanvas, revealMaskCanvas, subjectLayerCanvas].forEach((c) => {
-        c.width = procW;
-        c.height = procH;
+        c.width = procW; c.height = procH;
       });
-
       plateCtx.drawImage(tmpPlate, 0, 0, procW, procH);
       prevAlpha = new Float32Array(procW * procH);
       morphTemp = new Uint8Array(procW * procH);
@@ -1290,245 +1165,61 @@
     }
 
     function syncOutputCanvasSize() {
-      const rect = ui.stageWrap.getBoundingClientRect();
-      ui.out.width = BASE_W;
-      ui.out.height = BASE_H;
-      fxCanvas.width = BASE_W;
-      fxCanvas.height = BASE_H;
-      if (threeState.ready && threeState.renderer) {
-        threeState.renderer.setSize(BASE_W, BASE_H, false);
-      }
-      void rect;
+      ui.out.width = BASE_W; ui.out.height = BASE_H;
+      fxCanvas.width = BASE_W; fxCanvas.height = BASE_H;
+      if (threeState.ready && threeState.renderer) threeState.renderer.setSize(BASE_W, BASE_H, false);
     }
 
-    /* =========================================================================
-       Synthetic Studio Demo Scene (Offline-ready Rich Room + Moving Subject)
-       ========================================================================= */
     function buildDemoRoom() {
       const g = demoRoomCtx;
       g.clearRect(0, 0, BASE_W, BASE_H);
-
       const wall = g.createLinearGradient(0, 0, 0, BASE_H * 0.72);
-      wall.addColorStop(0, '#0f172a');
-      wall.addColorStop(0.55, '#1e293b');
-      wall.addColorStop(1, '#111827');
-      g.fillStyle = wall;
-      g.fillRect(0, 0, BASE_W, BASE_H * 0.74);
-
+      wall.addColorStop(0, '#0f172a'); wall.addColorStop(0.55, '#1e293b'); wall.addColorStop(1, '#111827');
+      g.fillStyle = wall; g.fillRect(0, 0, BASE_W, BASE_H * 0.74);
       const floor = g.createLinearGradient(0, BASE_H * 0.72, 0, BASE_H);
-      floor.addColorStop(0, '#0b101b');
-      floor.addColorStop(1, '#05070c');
-      g.fillStyle = floor;
-      g.fillRect(0, BASE_H * 0.72, BASE_W, BASE_H * 0.28);
-
+      floor.addColorStop(0, '#0b101b'); floor.addColorStop(1, '#05070c');
+      g.fillStyle = floor; g.fillRect(0, BASE_H * 0.72, BASE_W, BASE_H * 0.28);
       const glowL = g.createRadialGradient(220, 180, 10, 220, 180, 320);
-      glowL.addColorStop(0, 'rgba(34,211,238,0.22)');
-      glowL.addColorStop(1, 'rgba(34,211,238,0)');
-      g.fillStyle = glowL;
-      g.fillRect(0, 0, 560, 520);
-
+      glowL.addColorStop(0, 'rgba(34,211,238,0.22)'); glowL.addColorStop(1, 'rgba(34,211,238,0)');
+      g.fillStyle = glowL; g.fillRect(0, 0, 560, 520);
       const glowR = g.createRadialGradient(1060, 190, 10, 1060, 190, 340);
-      glowR.addColorStop(0, 'rgba(168,85,247,0.22)');
-      glowR.addColorStop(1, 'rgba(168,85,247,0)');
-      g.fillStyle = glowR;
-      g.fillRect(720, 0, 560, 520);
-
-      g.strokeStyle = 'rgba(148,163,184,0.12)';
-      g.lineWidth = 2;
-      for (let x = 80; x < BASE_W; x += 160) {
-        g.beginPath();
-        g.moveTo(x, 40);
-        g.lineTo(x, BASE_H * 0.72);
-        g.stroke();
-      }
-
-      g.fillStyle = '#091020';
-      g.fillRect(100, 95, 250, 280);
-      g.strokeStyle = 'rgba(56,189,248,0.32)';
-      g.lineWidth = 3;
-      g.strokeRect(100, 95, 250, 280);
-      g.fillStyle = '#132038';
-      const bars = [[116,280,36,95],[162,235,44,140],[214,265,38,110],[262,220,40,155],[308,290,28,85]];
-      bars.forEach(([x,y,w,h]) => g.fillRect(x,y,w,h));
-
-      g.fillStyle = '#0b1323';
-      g.fillRect(930, 110, 240, 310);
-      g.strokeStyle = 'rgba(168,85,247,0.28)';
-      g.strokeRect(930, 110, 240, 310);
-      for (let r = 0; r < 5; r++) {
-        g.fillStyle = 'rgba(148,163,184,0.15)';
-        g.fillRect(944, 162 + r * 52, 212, 4);
-      }
-      g.fillStyle = '#0e7490';
-      g.beginPath();
-      g.arc(1050, 150, 9, 0, Math.PI * 2);
-      g.fill();
-
-      g.strokeStyle = 'rgba(34,211,238,0.12)';
-      g.lineWidth = 1;
-      for (let i = -6; i <= 6; i++) {
-        g.beginPath();
-        g.moveTo(BASE_W / 2 + i * 95, BASE_H * 0.72);
-        g.lineTo(BASE_W / 2 + i * 240, BASE_H);
-        g.stroke();
-      }
-      for (let y = BASE_H * 0.75; y < BASE_H; y += 28) {
-        g.beginPath();
-        g.moveTo(0, y);
-        g.lineTo(BASE_W, y);
-        g.stroke();
-      }
-      g.strokeStyle = 'rgba(34,211,238,0.35)';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(0, BASE_H * 0.72);
-      g.lineTo(BASE_W, BASE_H * 0.72);
-      g.stroke();
+      glowR.addColorStop(0, 'rgba(168,85,247,0.22)'); glowR.addColorStop(1, 'rgba(168,85,247,0)');
+      g.fillStyle = glowR; g.fillRect(720, 0, 560, 520);
+      g.strokeStyle = 'rgba(34,211,238,0.35)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0, BASE_H * 0.72); g.lineTo(BASE_W, BASE_H * 0.72); g.stroke();
     }
 
     function drawDemoFrame(t) {
       workCtx.drawImage(demoRoomBg, 0, 0, procW, procH);
       const cx = procW * (0.5 + Math.sin(t * 0.55) * 0.025);
       const bob = Math.sin(t * 2.0) * procH * 0.012;
-      const headY = procH * 0.27 + bob;
       const headR = procH * 0.095;
-      const yaw = Math.sin(t * 0.9) * 0.26;
-      const pitch = Math.sin(t * 0.7) * 0.08;
-      const roll = Math.sin(t * 0.65) * 0.06;
-
       state.pose.headX = cx / procW;
-      state.pose.headY = headY / procH;
+      state.pose.headY = (procH * 0.27 + bob) / procH;
       state.pose.headScale = (headR * 2) / procH;
-      state.pose.chestX = cx / procW;
-      state.pose.chestY = 0.52;
-      state.pose.yaw = yaw;
-      state.pose.pitch = pitch;
-      state.pose.roll = roll;
-      state.pose.valid = true;
+      state.pose.chestX = cx / procW; state.pose.chestY = 0.52;
+      state.pose.yaw = Math.sin(t * 0.9) * 0.26;
+      state.pose.pitch = Math.sin(t * 0.7) * 0.08;
+      state.pose.roll = Math.sin(t * 0.65) * 0.06;
 
-      workCtx.fillStyle = 'rgba(0,0,0,0.45)';
-      workCtx.beginPath();
-      workCtx.ellipse(cx, procH * 0.93, procW * 0.11, procH * 0.025, 0, 0, Math.PI * 2);
-      workCtx.fill();
-
-      const drawSubjectSilhouette = (ctx, isMask) => {
-        ctx.save();
-        ctx.translate(cx, bob);
-
-        ctx.fillStyle = isMask ? '#ffffff' : '#1f2937';
+      const drawSil = (ctx, isMask) => {
+        ctx.save(); ctx.translate(cx, bob);
+        ctx.fillStyle = isMask ? '#fff' : '#1f2937';
         ctx.beginPath();
         ctx.roundRect(-procH * 0.10, procH * 0.62, procH * 0.085, procH * 0.30, procH * 0.03);
         ctx.roundRect(procH * 0.015, procH * 0.62, procH * 0.085, procH * 0.30, procH * 0.03);
         ctx.fill();
-
-        const armSwing = Math.sin(t * 1.4) * 0.11;
-        ctx.save();
-        ctx.translate(-procH * 0.145, procH * 0.40);
-        ctx.rotate(0.18 + armSwing);
-        ctx.fillStyle = isMask ? '#ffffff' : '#2563eb';
-        ctx.beginPath();
-        ctx.roundRect(-procH * 0.04, 0, procH * 0.075, procH * 0.25, procH * 0.03);
-        ctx.fill();
-        ctx.fillStyle = isMask ? '#ffffff' : '#e0b899';
-        ctx.beginPath();
-        ctx.arc(-procH * 0.002, procH * 0.255, procH * 0.032, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        ctx.save();
-        ctx.translate(procH * 0.145, procH * 0.40);
-        ctx.rotate(-0.18 - armSwing);
-        ctx.fillStyle = isMask ? '#ffffff' : '#2563eb';
-        ctx.beginPath();
-        ctx.roundRect(-procH * 0.035, 0, procH * 0.075, procH * 0.25, procH * 0.03);
-        ctx.fill();
-        ctx.fillStyle = isMask ? '#ffffff' : '#e0b899';
-        ctx.beginPath();
-        ctx.arc(procH * 0.002, procH * 0.255, procH * 0.032, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        if (!isMask) {
-          const tg = ctx.createLinearGradient(-procH * 0.15, procH * 0.36, procH * 0.15, procH * 0.68);
-          tg.addColorStop(0, '#38bdf8');
-          tg.addColorStop(0.55, '#1d4ed8');
-          tg.addColorStop(1, '#1e3a8a');
-          ctx.fillStyle = tg;
-        } else {
-          ctx.fillStyle = '#ffffff';
-        }
-        ctx.beginPath();
-        ctx.roundRect(-procH * 0.14, procH * 0.36, procH * 0.28, procH * 0.30, procH * 0.06);
-        ctx.fill();
-
-        if (!isMask) {
-          ctx.strokeStyle = 'rgba(224,242,254,0.45)';
-          ctx.lineWidth = Math.max(2, procH * 0.006);
-          ctx.beginPath();
-          ctx.moveTo(0, procH * 0.37);
-          ctx.lineTo(0, procH * 0.65);
-          ctx.stroke();
-
-          ctx.fillStyle = '#0f172a';
-          ctx.beginPath();
-          ctx.roundRect(-procH * 0.055, procH * 0.36, procH * 0.11, procH * 0.07, 6);
-          ctx.fill();
-        }
-
-        ctx.fillStyle = isMask ? '#ffffff' : '#d6ab8b';
-        ctx.fillRect(-procH * 0.035, procH * 0.33, procH * 0.07, procH * 0.055);
-
-        ctx.save();
-        ctx.translate(0, procH * 0.27);
-        ctx.rotate(roll);
-        ctx.fillStyle = isMask ? '#ffffff' : '#e6be9e';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, headR * 0.84, headR, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (!isMask) {
-          ctx.fillStyle = '#0f172a';
-          ctx.beginPath();
-          ctx.ellipse(yaw * 8, -headR * 0.34, headR * 0.88, headR * 0.66, 0, Math.PI, Math.PI * 2);
-          ctx.fill();
-
-          const isBlink = Math.sin(t * 1.1) > 0.985;
-          const eyeOffX = yaw * headR * 0.45;
-          const eyeY = -headR * 0.06 + pitch * headR * 0.4;
-          ctx.fillStyle = '#0f172a';
-          if (isBlink) {
-            ctx.fillRect(-headR * 0.40 + eyeOffX, eyeY, headR * 0.22, 2);
-            ctx.fillRect(headR * 0.18 + eyeOffX, eyeY, headR * 0.22, 2);
-          } else {
-            ctx.beginPath();
-            ctx.arc(-headR * 0.28 + eyeOffX, eyeY, headR * 0.09, 0, Math.PI * 2);
-            ctx.arc(headR * 0.28 + eyeOffX, eyeY, headR * 0.09, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(-headR * 0.26 + eyeOffX, eyeY - 2, headR * 0.03, 0, Math.PI * 2);
-            ctx.arc(headR * 0.30 + eyeOffX, eyeY - 2, headR * 0.03, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          ctx.strokeStyle = '#9a6045';
-          ctx.lineWidth = Math.max(2, headR * 0.06);
-          ctx.beginPath();
-          ctx.arc(eyeOffX, headR * 0.28, headR * 0.20, 0.15 * Math.PI, 0.85 * Math.PI);
-          ctx.stroke();
-        }
-        ctx.restore();
+        ctx.fillStyle = isMask ? '#fff' : '#2563eb';
+        ctx.beginPath(); ctx.roundRect(-procH * 0.14, procH * 0.36, procH * 0.28, procH * 0.30, procH * 0.06); ctx.fill();
+        ctx.fillStyle = isMask ? '#fff' : '#e6be9e';
+        ctx.beginPath(); ctx.ellipse(0, procH * 0.27, headR * 0.84, headR, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       };
-
-      drawSubjectSilhouette(workCtx, false);
+      drawSil(workCtx, false);
       maskRawCtx.clearRect(0, 0, procW, procH);
-      drawSubjectSilhouette(maskRawCtx, true);
+      drawSil(maskRawCtx, true);
     }
 
-    /* =========================================================================
-       Clean Plate Capture & Auto-Estimation
-       ========================================================================= */
     function updatePlatePreview() {
       const pctx = ui.platePreview.getContext('2d');
       pctx.clearRect(0, 0, ui.platePreview.width, ui.platePreview.height);
@@ -1540,10 +1231,7 @@
         plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH);
       } else if (ui.video.readyState >= 2) {
         plateCtx.save();
-        if (state.mirror) {
-          plateCtx.translate(procW, 0);
-          plateCtx.scale(-1, 1);
-        }
+        if (state.mirror) { plateCtx.translate(procW, 0); plateCtx.scale(-1, 1); }
         plateCtx.drawImage(ui.video, 0, 0, procW, procH);
         plateCtx.restore();
       }
@@ -1559,82 +1247,59 @@
       ui.countdownOverlay.classList.add('visible');
       ui.countdownNum.textContent = left;
       ui.countdownSub.textContent = 'Step out of frame to capture clean background plate...';
-
       const timer = setInterval(() => {
         left -= 1;
-        if (left > 0) {
-          ui.countdownNum.textContent = left;
-        } else {
-          clearInterval(timer);
-          ui.countdownOverlay.classList.remove('visible');
-          captureCleanPlateNow();
-        }
+        if (left > 0) ui.countdownNum.textContent = left;
+        else { clearInterval(timer); ui.countdownOverlay.classList.remove('visible'); captureCleanPlateNow(); }
       }, 1000);
     }
 
     function autoEstimateCleanPlate() {
       if (state.source === 'demo') {
         plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH);
-        toast('Estimated clean room plate from scene model');
       } else {
         const wData = workCtx.getImageData(0, 0, procW, procH);
         const pData = plateCtx.getImageData(0, 0, procW, procH);
         const mData = maskSmoothCtx.getImageData(0, 0, procW, procH).data;
         for (let i = 0; i < procW * procH; i++) {
           const idx = i * 4;
-          const alpha = mData[idx + 3] / 255;
-          if (alpha < 0.25) {
-            pData.data[idx]     = pData.data[idx]     * 0.55 + wData.data[idx]     * 0.45;
+          if (mData[idx + 3] / 255 < 0.25) {
+            pData.data[idx] = pData.data[idx] * 0.55 + wData.data[idx] * 0.45;
             pData.data[idx + 1] = pData.data[idx + 1] * 0.55 + wData.data[idx + 1] * 0.45;
             pData.data[idx + 2] = pData.data[idx + 2] * 0.55 + wData.data[idx + 2] * 0.45;
             pData.data[idx + 3] = 255;
           }
         }
         plateCtx.putImageData(pData, 0, 0);
-        toast('Updated clean plate with background-only pixels');
       }
       updatePlatePreview();
+      toast('Updated clean plate with background-only pixels');
     }
 
-    /* =========================================================================
-       Camera Access & Optional MediaPipe Initialization
-       ========================================================================= */
     async function startCamera() {
       stopCamera();
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         toast('Camera API unavailable here — staying in Demo Studio', 'warn');
-        state.source = 'demo';
-        syncSourceButtons();
-        return;
+        state.source = 'demo'; syncSourceButtons(); return;
       }
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: state.facingMode,
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-          },
+          video: { facingMode: state.facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false,
         });
         ui.video.srcObject = stream;
         await ui.video.play();
-        state.source = 'camera';
-        syncSourceButtons();
-        toast('Live camera started — capture a clean plate when ready');
-        setTimeout(() => { if (!state.hasCustomPlate) captureCleanPlateNow(); }, 600);
+        state.source = 'camera'; syncSourceButtons();
+        toast('Live camera ready — step out & click Capture Plate for empty room');
         if (state.trackerMode === 'mediapipe') initMediaPipe();
-      } catch (err) {
+      } catch {
         toast('Camera permission denied/unavailable — using Demo Studio', 'warn');
-        state.source = 'demo';
-        syncSourceButtons();
+        state.source = 'demo'; syncSourceButtons();
       }
     }
 
     function stopCamera() {
-      if (stream) {
-        stream.getTracks().forEach((tr) => tr.stop());
-        stream = null;
-      }
+      if (stream) { stream.getTracks().forEach((tr) => tr.stop()); stream = null; }
       ui.video.srcObject = null;
     }
 
@@ -1645,123 +1310,66 @@
       try {
         const visionMod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
         const { FilesetResolver, ImageSegmenter, FaceLandmarker, HandLandmarker } = visionMod;
-        const fileset = await FilesetResolver.forVisionTasks(
-          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-        );
+        const fileset = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
         mpSegmenter = await ImageSegmenter.createFromOptions(fileset, {
-          baseOptions: {
-            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite',
-            delegate: 'GPU',
-          },
-          runningMode: 'VIDEO',
-          outputCategoryMask: false,
-          outputConfidenceMasks: true,
+          baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite', delegate: 'GPU' },
+          runningMode: 'VIDEO', outputCategoryMask: false, outputConfidenceMasks: true,
         });
         mpFaceLandmarker = await FaceLandmarker.createFromOptions(fileset, {
-          baseOptions: {
-            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
-            delegate: 'GPU',
-          },
-          runningMode: 'VIDEO',
-          outputFaceBlendshapes: true,
-          outputFacialTransformationMatrixes: true,
-          numFaces: 1,
+          baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'GPU' },
+          runningMode: 'VIDEO', outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true, numFaces: 1,
         });
         try {
           mpHandLandmarker = await HandLandmarker.createFromOptions(fileset, {
-            baseOptions: {
-              modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-              delegate: 'GPU',
-            },
-            runningMode: 'VIDEO',
-            numHands: 2,
+            baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' },
+            runningMode: 'VIDEO', numHands: 2,
           });
-        } catch {
-          mpHandLandmarker = null;
-        }
+        } catch { mpHandLandmarker = null; }
         ui.chipTracker.innerHTML = 'TRACK <strong>MEDIAPIPE</strong>';
         toast('MediaPipe Vision segmentation, face & hand gestures active');
-      } catch (err) {
-        mpSegmenter = null;
-        mpFaceLandmarker = null;
-        mpHandLandmarker = null;
-        state.trackerMode = 'offline';
-        $('selTracker').value = 'offline';
+      } catch {
+        mpSegmenter = null; mpFaceLandmarker = null; mpHandLandmarker = null;
+        state.trackerMode = 'offline'; $('selTracker').value = 'offline';
         ui.chipTracker.innerHTML = 'TRACK <strong>OFFLINE</strong>';
         toast('MediaPipe CDN unavailable — switched to Offline Adaptive tracker', 'warn');
-      } finally {
-        mpLoading = false;
-      }
+      } finally { mpLoading = false; }
     }
 
-    /* =========================================================================
-       Segmentation, Hand Gestures & Edge-Refinement Pass
-       ========================================================================= */
     function runOfflineSegmentation() {
       const wData = workCtx.getImageData(0, 0, procW, procH).data;
       const pData = plateCtx.getImageData(0, 0, procW, procH).data;
       const outImg = maskRawCtx.createImageData(procW, procH);
       const out = outImg.data;
-      const thresh = state.threshold;
-      const softness = 18;
-
+      const thresh = state.threshold, softness = 18;
       let sumX = 0, sumY = 0, minY = procH, weightSum = 0;
 
       for (let y = 0; y < procH; y++) {
         for (let x = 0; x < procW; x++) {
-          const i = y * procW + x;
-          const idx = i * 4;
-
-          const dr = wData[idx] - pData[idx];
-          const dg = wData[idx + 1] - pData[idx + 1];
-          const db = wData[idx + 2] - pData[idx + 2];
-
+          const i = y * procW + x, idx = i * 4;
+          const dr = wData[idx] - pData[idx], dg = wData[idx + 1] - pData[idx + 1], db = wData[idx + 2] - pData[idx + 2];
           const dist = Math.sqrt(dr * dr * 0.299 + dg * dg * 0.587 + db * db * 0.114);
-          let a = 0;
-          if (dist > thresh + softness) a = 1;
-          else if (dist > thresh) a = (dist - thresh) / softness;
-
-          out[idx] = 255;
-          out[idx + 1] = 255;
-          out[idx + 2] = 255;
-          out[idx + 3] = Math.round(a * 255);
-
-          if (a > 0.5) {
-            sumX += x;
-            sumY += y;
-            weightSum++;
-            if (y < minY) minY = y;
-          }
+          const a = dist > thresh + softness ? 1 : dist > thresh ? (dist - thresh) / softness : 0;
+          out[idx] = 255; out[idx + 1] = 255; out[idx + 2] = 255; out[idx + 3] = Math.round(a * 255);
+          if (a > 0.5) { sumX += x; sumY += y; weightSum++; if (y < minY) minY = y; }
         }
       }
       maskRawCtx.putImageData(outImg, 0, 0);
-
       if (weightSum > procW * procH * 0.015) {
-        const cx = sumX / weightSum / procW;
-        const cy = sumY / weightSum / procH;
-        const topY = Math.min(0.6, minY / procH + 0.09);
+        const cx = sumX / weightSum / procW, cy = sumY / weightSum / procH;
         state.pose.headX = state.pose.headX * 0.8 + cx * 0.2;
-        state.pose.headY = state.pose.headY * 0.8 + topY * 0.2;
+        state.pose.headY = state.pose.headY * 0.8 + Math.min(0.6, minY / procH + 0.09) * 0.2;
         state.pose.chestX = state.pose.chestX * 0.8 + cx * 0.2;
         state.pose.chestY = state.pose.chestY * 0.8 + cy * 0.2;
-        state.pose.valid = true;
       }
     }
 
     function runMediaPipeSegmentation(nowMs) {
-      if (!mpSegmenter || ui.video.readyState < 2) {
-        runOfflineSegmentation();
-        return;
-      }
+      if (!mpSegmenter || ui.video.readyState < 2) { runOfflineSegmentation(); return; }
       try {
         const segResult = mpSegmenter.segmentForVideo(ui.video, nowMs);
-        if (segResult && segResult.confidenceMasks && segResult.confidenceMasks.length > 0) {
-          const conf = segResult.confidenceMasks[0];
-          const f32 = conf.getAsFloat32Array();
-          const mw = conf.width;
-          const mh = conf.height;
-          const img = maskRawCtx.createImageData(procW, procH);
-          const d = img.data;
+        if (segResult?.confidenceMasks?.length > 0) {
+          const conf = segResult.confidenceMasks[0], f32 = conf.getAsFloat32Array(), mw = conf.width, mh = conf.height;
+          const img = maskRawCtx.createImageData(procW, procH), d = img.data;
           for (let y = 0; y < procH; y++) {
             const sy = Math.min(mh - 1, Math.floor((y / procH) * mh));
             for (let x = 0; x < procW; x++) {
@@ -1769,135 +1377,83 @@
               const sx = Math.min(mw - 1, Math.floor((mx / procW) * mw));
               const v = Math.max(0, Math.min(1, f32[sy * mw + sx]));
               const idx = (y * procW + x) * 4;
-              d[idx] = 255; d[idx + 1] = 255; d[idx + 2] = 255;
-              d[idx + 3] = Math.round(v * 255);
+              d[idx] = 255; d[idx + 1] = 255; d[idx + 2] = 255; d[idx + 3] = Math.round(v * 255);
             }
           }
           maskRawCtx.putImageData(img, 0, 0);
         }
-
         if (mpFaceLandmarker) {
           const faceRes = mpFaceLandmarker.detectForVideo(ui.video, nowMs);
-          if (faceRes.faceLandmarks && faceRes.faceLandmarks.length > 0) {
-            const lm = faceRes.faceLandmarks[0];
-            const nose = lm[1];
-            const leftEar = lm[234];
-            const rightEar = lm[454];
+          if (faceRes.faceLandmarks?.length > 0) {
+            const lm = faceRes.faceLandmarks[0], nose = lm[1], lE = lm[234], rE = lm[454];
             const nx = state.mirror ? 1 - nose.x : nose.x;
             state.pose.headX = state.pose.headX * 0.6 + nx * 0.4;
             state.pose.headY = state.pose.headY * 0.6 + nose.y * 0.4;
             state.pose.chestX = state.pose.headX;
             state.pose.chestY = Math.min(0.85, state.pose.headY + 0.26);
-            state.pose.headScale = Math.max(0.08, Math.min(0.45, Math.abs(rightEar.x - leftEar.x) * 1.45));
-
-            if (faceRes.facialTransformationMatrixes && faceRes.facialTransformationMatrixes.length > 0) {
+            state.pose.headScale = Math.max(0.08, Math.min(0.45, Math.abs(rE.x - lE.x) * 1.45));
+            if (faceRes.facialTransformationMatrixes?.length > 0) {
               const m = faceRes.facialTransformationMatrixes[0].data;
               state.pose.yaw = Math.asin(-m[8]) * (state.mirror ? -1 : 1);
               state.pose.pitch = Math.atan2(m[9], m[10]);
               state.pose.roll = Math.atan2(m[4], m[0]) * (state.mirror ? -1 : 1);
             }
-
-            if (state.blinkTrigger && faceRes.faceBlendshapes && faceRes.faceBlendshapes.length > 0) {
-              const cats = faceRes.faceBlendshapes[0].categories;
-              const bl = cats.find((c) => c.categoryName === 'eyeBlinkLeft')?.score || 0;
-              const br = cats.find((c) => c.categoryName === 'eyeBlinkRight')?.score || 0;
-              if (bl > 0.65 && br > 0.65) {
-                if (!state.pose.blinkClosed) {
-                  state.pose.blinkClosed = true;
-                  state.pose.blinkStart = nowMs;
-                } else if (nowMs - state.pose.blinkStart > 350 && state.vanishState === 'idle') {
-                  triggerVanish();
-                }
-              } else {
-                state.pose.blinkClosed = false;
-              }
-            }
           }
         }
-      } catch {
-        runOfflineSegmentation();
-      }
+      } catch { runOfflineSegmentation(); }
     }
 
-    function setGestureStatus(text) {
-      state.gestureHint = text;
-      const el = $('cueStatus');
-      if (el) el.textContent = text;
-    }
-
+    function setGestureStatus(text) { const el = $('cueStatus'); if (el) el.textContent = text; }
     function updateGestureCues() {
       const m = MODES.find((x) => x.id === state.activeMode);
       if (!m) return;
-      const cv = $('cueVanish');
-      const cr = $('cueRestore');
-      if (cv) cv.textContent = m.vGesture;
-      if (cr) cr.textContent = m.rGesture;
+      if ($('cueVanish')) $('cueVanish').textContent = m.vGesture;
+      if ($('cueRestore')) $('cueRestore').textContent = m.rGesture;
     }
 
     function fireGesture(action, label) {
       const now = performance.now();
-      if (now - state.lastGestureTime < 1150) return;
+      if (now < state.lastGestureTime + 1150) return;
       state.lastGestureTime = now;
       if (action === 'vanish' && (state.vanishState === 'idle' || state.vanishState === 'restoring')) {
-        setGestureStatus(`Vanish (${label})`);
-        toast(`Gesture: ${label} → Vanish`);
-        triggerVanish();
+        setGestureStatus(`Vanish (${label})`); toast(`Gesture: ${label} → Vanish`); triggerVanish();
       } else if (action === 'restore' && (state.vanishState === 'vanished' || state.vanishState === 'vanishing')) {
-        setGestureStatus(`Restore (${label})`);
-        toast(`Gesture: ${label} → Restore`);
-        triggerRestore();
+        setGestureStatus(`Restore (${label})`); toast(`Gesture: ${label} → Restore`); triggerRestore();
       }
     }
 
     function isHandOpen(lm) {
-      const w = lm[0];
-      const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      const w = lm[0], d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
       let openCount = 0;
-      [[8,6],[12,10],[16,14],[20,18]].forEach(([tip, pip]) => {
-        if (d(lm[tip], w) > d(lm[pip], w) * 1.12) openCount++;
-      });
+      [[8,6],[12,10],[16,14],[20,18]].forEach(([tip, pip]) => { if (d(lm[tip], w) > d(lm[pip], w) * 1.12) openCount++; });
       return openCount;
     }
 
     function evaluateHandGesture(nowMs) {
       if (!state.handGestureTrigger || state.source === 'demo') return;
-
       if (mpHandLandmarker && ui.video.readyState >= 2) {
         try {
           const res = mpHandLandmarker.detectForVideo(ui.video, nowMs);
-          if (res.landmarks && res.landmarks.length > 0) {
-            const lm = res.landmarks[0];
-            const wrist = lm[0];
-            const idxTip = lm[8];
-            const thumbTip = lm[4];
-            const px = state.mirror ? 1 - wrist.x : wrist.x;
-            const py = wrist.y;
-            const openFingers = isHandOpen(lm);
-            const pinchDist = Math.hypot(idxTip.x - thumbTip.x, idxTip.y - thumbTip.y);
-
+          if (res.landmarks?.length > 0) {
+            const lm = res.landmarks[0], wrist = lm[0], idxTip = lm[8], thumbTip = lm[4];
+            const px = state.mirror ? 1 - wrist.x : wrist.x, py = wrist.y;
+            const openFingers = isHandOpen(lm), pinchDist = Math.hypot(idxTip.x - thumbTip.x, idxTip.y - thumbTip.y);
             let vx = 0, vy = 0;
             if (prevHandPos) {
               const dt = Math.max(0.016, (nowMs - prevHandPos.t) / 1000);
-              vx = (px - prevHandPos.x) / dt;
-              vy = (py - prevHandPos.y) / dt;
+              vx = (px - prevHandPos.x) / dt; vy = (py - prevHandPos.y) / dt;
             }
             prevHandPos = { x: px, y: py, t: nowMs };
-            const speed = Math.hypot(vx, vy);
-            const mode = state.activeMode;
+            const speed = Math.hypot(vx, vy), mode = state.activeMode;
 
             if (mode === 'bats') {
-              if (Math.abs(vx) > 1.25) {
-                if (state.vanishState === 'idle') fireGesture('vanish', 'Swipe');
-                else if (state.vanishState === 'vanished') fireGesture('restore', 'Swipe Back');
-              } else if (openFingers >= 4 && speed < 0.35 && state.vanishState === 'vanished') {
-                fireGesture('restore', 'Open Palm');
-              }
+              if (Math.abs(vx) > 1.25) fireGesture(state.vanishState === 'idle' ? 'vanish' : 'restore', 'Swipe');
+              else if (openFingers >= 4 && speed < 0.35 && state.vanishState === 'vanished') fireGesture('restore', 'Open Palm');
             } else if (mode === 'dissolve') {
               if (vy < -1.15 || pinchDist < 0.045) fireGesture('vanish', pinchDist < 0.045 ? 'Pinch' : 'Flick Up');
               else if (openFingers >= 4 && (vy > 0.7 || speed < 0.25)) fireGesture('restore', 'Spread Palm');
             } else if (mode === 'portal') {
-              handVelHist.push({ vx, vy, t: nowMs });
-              handVelHist = handVelHist.filter((h) => nowMs - h.t < 450);
+              handVelHist.push({ vx, vy, t: nowMs }); handVelHist = handVelHist.filter((h) => nowMs - h.t < 450);
               if (handVelHist.length > 6 && speed > 0.9) fireGesture('vanish', 'Hand Spin');
               else if (openFingers >= 4 && speed < 0.35 && state.vanishState === 'vanished') fireGesture('restore', 'Open Palm');
             } else if (mode === 'glitch') {
@@ -1924,37 +1480,24 @@
         } catch {}
       }
 
-      // Offline Motion-Wave Fallback
-      const step = 12;
-      const d = workCtx.getImageData(0, 0, procW, procH).data;
-      if (!prevMotionFrame || prevMotionFrame.length !== Math.ceil(procW / step) * Math.ceil(procH / step)) {
-        prevMotionFrame = new Uint8Array(Math.ceil(procW / step) * Math.ceil(procH / step));
-        return;
-      }
+      const step = 12, d = workCtx.getImageData(0, 0, procW, procH).data;
+      const expected = Math.ceil(procW / step) * Math.ceil(procH / step);
+      if (!prevMotionFrame || prevMotionFrame.length !== expected) { prevMotionFrame = new Uint8Array(expected); return; }
       let motionX = 0, motionY = 0, motionCount = 0, k = 0;
       for (let y = 0; y < procH; y += step) {
         for (let x = 0; x < procW; x += step) {
-          const idx = (y * procW + x) * 4;
-          const lum = (d[idx] + d[idx + 1] + d[idx + 2]) / 3;
-          if (Math.abs(lum - prevMotionFrame[k]) > 38) {
-            motionX += x / procW;
-            motionY += y / procH;
-            motionCount++;
-          }
+          const idx = (y * procW + x) * 4, lum = (d[idx] + d[idx + 1] + d[idx + 2]) / 3;
+          if (Math.abs(lum - prevMotionFrame[k]) > 38) { motionX += x / procW; motionY += y / procH; motionCount++; }
           prevMotionFrame[k++] = lum;
         }
       }
       const ratio = motionCount / Math.max(1, k);
-      if (ratio > 0.14 && ratio < 0.65) {
-        const mx = motionX / motionCount;
-        const my = motionY / motionCount;
+      if (ratio > 0.30 && ratio < 0.65) {
+        const mx = motionX / motionCount, my = motionY / motionCount;
         if (prevHandPos) {
           const dt = Math.max(0.03, (nowMs - prevHandPos.t) / 1000);
-          const vx = (mx - prevHandPos.x) / dt;
-          const vy = (my - prevHandPos.y) / dt;
-          if (Math.hypot(vx, vy) > 1.3 || ratio > 0.28) {
-            if (state.vanishState === 'idle') fireGesture('vanish', 'Motion Wave');
-            else if (state.vanishState === 'vanished') fireGesture('restore', 'Motion Wave');
+          if (Math.hypot((mx - prevHandPos.x) / dt, (my - prevHandPos.y) / dt) > 1.35) {
+            fireGesture(state.vanishState === 'idle' ? 'vanish' : 'restore', 'Motion Wave');
           }
         }
         prevHandPos = { x: mx, y: my, t: nowMs };
@@ -1962,422 +1505,210 @@
     }
 
     function refineMask() {
-      const rawImg = maskRawCtx.getImageData(0, 0, procW, procH);
-      const raw = rawImg.data;
-      const len = procW * procH;
+      const rawImg = maskRawCtx.getImageData(0, 0, procW, procH), raw = rawImg.data, len = procW * procH;
       const alphaSmooth = state.smooth;
-
       for (let i = 0; i < len; i++) {
-        const curr = raw[i * 4 + 3] / 255;
-        const blended = prevAlpha[i] * alphaSmooth + curr * (1 - alphaSmooth);
-        prevAlpha[i] = blended;
-        morphTemp[i] = Math.round(blended * 255);
+        const blended = prevAlpha[i] * alphaSmooth + (raw[i * 4 + 3] / 255) * (1 - alphaSmooth);
+        prevAlpha[i] = blended; morphTemp[i] = Math.round(blended * 255);
       }
-
-      const passes = Math.abs(state.morph);
-      const isDilate = state.morph > 0;
+      const passes = Math.abs(state.morph), isDilate = state.morph > 0;
       if (passes > 0 && state.activeTier !== 'low') {
-        const src = new Uint8Array(morphTemp);
-        const r = Math.min(3, passes);
+        const src = new Uint8Array(morphTemp), r = Math.min(3, passes);
         for (let y = r; y < procH - r; y++) {
           for (let x = r; x < procW - r; x++) {
             const idx = y * procW + x;
-            let val = src[idx];
-            const n1 = src[idx - r];
-            const n2 = src[idx + r];
-            const n3 = src[idx - procW * r];
-            const n4 = src[idx + procW * r];
-            if (isDilate) val = Math.max(val, n1, n2, n3, n4);
-            else val = Math.min(val, n1, n2, n3, n4);
-            morphTemp[idx] = val;
+            morphTemp[idx] = isDilate
+              ? Math.max(src[idx], src[idx - r], src[idx + r], src[idx - procW * r], src[idx + procW * r])
+              : Math.min(src[idx], src[idx - r], src[idx + r], src[idx - procW * r], src[idx + procW * r]);
           }
         }
       }
-
-      const outImg = maskRawCtx.createImageData(procW, procH);
-      const out = outImg.data;
-      for (let i = 0; i < len; i++) {
-        const idx = i * 4;
-        out[idx] = 255;
-        out[idx + 1] = 255;
-        out[idx + 2] = 255;
-        out[idx + 3] = morphTemp[i];
-      }
-
+      const outImg = maskRawCtx.createImageData(procW, procH), out = outImg.data;
+      for (let i = 0; i < len; i++) { const idx = i * 4; out[idx] = 255; out[idx + 1] = 255; out[idx + 2] = 255; out[idx + 3] = morphTemp[i]; }
       maskSmoothCtx.clearRect(0, 0, procW, procH);
       const blurPx = state.activeTier === 'low' ? 0 : state.feather;
       if (blurPx > 0) {
         maskRawCtx.putImageData(outImg, 0, 0);
-        maskSmoothCtx.save();
-        maskSmoothCtx.filter = `blur(${blurPx}px)`;
-        maskSmoothCtx.drawImage(maskRawCanvas, 0, 0);
-        maskSmoothCtx.restore();
-      } else {
-        maskSmoothCtx.putImageData(outImg, 0, 0);
-      }
+        maskSmoothCtx.save(); maskSmoothCtx.filter = `blur(${blurPx}px)`; maskSmoothCtx.drawImage(maskRawCanvas, 0, 0); maskSmoothCtx.restore();
+      } else maskSmoothCtx.putImageData(outImg, 0, 0);
     }
 
-    /* =========================================================================
-       Three.js Procedural 3D Props & Optional GLTF/GLB Loader
-       ========================================================================= */
     function initThree() {
-      if (!window.THREE) {
-        threeState.ready = false;
-        ui.dbgThree.textContent = '2D FALLBACK';
-        return;
-      }
+      if (!window.THREE) { threeState.ready = false; ui.dbgThree.textContent = '2D FALLBACK'; return; }
       const THREE = window.THREE;
       try {
         const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, alpha: true, antialias: true });
-        renderer.setSize(BASE_W, BASE_H, false);
-        renderer.setClearColor(0x000000, 0);
-
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(42, BASE_W / BASE_H, 0.1, 100);
+        renderer.setSize(BASE_W, BASE_H, false); renderer.setClearColor(0x000000, 0);
+        const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, BASE_W / BASE_H, 0.1, 100);
         camera.position.set(0, 0, 5.2);
-
-        const hemi = new THREE.HemisphereLight(0x88e5ff, 0x1e1b4b, 1.3);
-        scene.add(hemi);
-        const key = new THREE.DirectionalLight(0xffffff, 1.2);
-        key.position.set(3, 4, 5);
-        scene.add(key);
-        const rim = new THREE.DirectionalLight(0xa855f7, 0.9);
-        rim.position.set(-4, 1, -2);
-        scene.add(rim);
-
-        const anchorGroup = new THREE.Group();
-        scene.add(anchorGroup);
+        scene.add(new THREE.HemisphereLight(0x88e5ff, 0x1e1b4b, 1.3));
+        const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(3, 4, 5); scene.add(key);
+        const anchorGroup = new THREE.Group(); scene.add(anchorGroup);
 
         const helmet = new THREE.Group();
         const shellMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.78, roughness: 0.25 });
-        const trimMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.8, roughness: 0.2, emissive: 0x0ea5e9, emissiveIntensity: 0.55 });
-        const shell = new THREE.Mesh(new THREE.SphereGeometry(0.66, 24, 18), shellMat);
-        shell.scale.set(0.95, 1.06, 1.02);
-        helmet.add(shell);
-
-        const visor = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.24, 0.52), trimMat);
-        visor.position.set(0, 0.06, 0.36);
-        helmet.add(visor);
-
-        const finL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.56, 4), trimMat);
-        finL.position.set(-0.62, 0.25, -0.08);
-        finL.rotation.z = 0.26;
-        helmet.add(finL);
-        const finR = finL.clone();
-        finR.position.x = 0.62;
-        finR.rotation.z = -0.26;
-        helmet.add(finR);
-
-        const crest = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.96), shellMat);
-        crest.position.set(0, 0.66, -0.06);
-        helmet.add(crest);
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.55 });
+        const shell = new THREE.Mesh(new THREE.SphereGeometry(0.66, 24, 18), shellMat); shell.scale.set(0.95, 1.06, 1.02); helmet.add(shell);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.24, 0.52), trimMat); visor.position.set(0, 0.06, 0.36); helmet.add(visor);
         anchorGroup.add(helmet);
 
         const mask = new THREE.Group();
-        const maskMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.2, roughness: 0.35 });
-        const hornMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xbe123c, emissiveIntensity: 0.5, roughness: 0.28 });
-        const plate = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.25, 6), maskMat);
-        plate.rotation.x = Math.PI;
-        plate.scale.set(1.0, 1.0, 0.48);
-        plate.position.set(0, -0.08, 0.32);
-        mask.add(plate);
-
-        const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.46, 8), hornMat);
-        hornL.position.set(-0.34, 0.62, 0.22);
-        hornL.rotation.z = 0.32;
-        mask.add(hornL);
-        const hornR = hornL.clone();
-        hornR.position.x = 0.34;
-        hornR.rotation.z = -0.32;
-        mask.add(hornR);
-
-        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
-        const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.08), eyeMat);
-        eyeL.position.set(-0.22, 0.08, 0.56);
-        eyeL.rotation.z = -0.22;
-        mask.add(eyeL);
-        const eyeR = eyeL.clone();
-        eyeR.position.x = 0.22;
-        eyeR.rotation.z = 0.22;
-        mask.add(eyeR);
+        const plate = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.25, 6), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }));
+        plate.rotation.x = Math.PI; plate.scale.set(1.0, 1.0, 0.48); plate.position.set(0, -0.08, 0.32); mask.add(plate);
         anchorGroup.add(mask);
 
         const drones = new THREE.Group();
-        const droneMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.2 });
-        const coreMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
         for (let i = 0; i < 4; i++) {
           const d = new THREE.Group();
-          const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), droneMat);
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 8, 20), coreMat);
-          ring.rotation.x = Math.PI / 2;
-          d.add(body, ring);
-          d.userData.angle = (i / 4) * Math.PI * 2;
-          drones.add(d);
+          d.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85 })));
+          d.userData.angle = (i / 4) * Math.PI * 2; drones.add(d);
         }
         anchorGroup.add(drones);
 
         const batHalo = new THREE.Group();
-        const batMat = new THREE.MeshStandardMaterial({ color: 0x090b10, roughness: 0.5, metalness: 0.3 });
-        const batEyeMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+        const bMat = new THREE.MeshStandardMaterial({ color: 0x090b10 });
         for (let i = 0; i < 6; i++) {
           const b = new THREE.Group();
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), batMat);
-          const wGeo = new THREE.ConeGeometry(0.26, 0.45, 3);
-          const wL = new THREE.Mesh(wGeo, batMat);
-          wL.scale.set(0.35, 1, 0.1);
-          wL.rotation.z = Math.PI / 2;
-          wL.position.set(-0.22, 0.02, 0);
-          const wR = wL.clone();
-          wR.rotation.z = -Math.PI / 2;
-          wR.position.x = 0.22;
-          const bEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), batEyeMat);
-          bEyeL.position.set(-0.03, 0.02, 0.07);
-          const bEyeR = bEyeL.clone();
-          bEyeR.position.x = 0.03;
-          b.add(body, wL, wR, bEyeL, bEyeR);
-          b.userData = { angle: (i / 6) * Math.PI * 2, wL, wR };
-          batHalo.add(b);
+          b.add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), bMat));
+          b.userData = { angle: (i / 6) * Math.PI * 2 }; batHalo.add(b);
         }
         anchorGroup.add(batHalo);
 
-        threeState = {
-          ready: true,
-          renderer,
-          scene,
-          camera,
-          anchorGroup,
-          props: { helmet, mask, drones, bats: batHalo },
-          customModel: null,
-        };
+        threeState = { ready: true, renderer, scene, camera, anchorGroup, props: { helmet, mask, drones, bats: batHalo }, customModel: null };
         ui.dbgThree.textContent = 'WEBGL ON';
-      } catch {
-        threeState.ready = false;
-        ui.dbgThree.textContent = '2D FALLBACK';
-      }
+      } catch { threeState.ready = false; ui.dbgThree.textContent = '2D FALLBACK'; }
     }
 
     async function loadExternalGltf(url) {
-      if (!url || !url.startsWith('https://')) {
-        toast('Enter a valid https:// .glb/.gltf URL', 'warn');
-        return;
-      }
-      if (!threeState.ready) {
-        toast('Three.js WebGL unavailable — cannot load GLB', 'error');
-        return;
-      }
+      if (!url || !url.startsWith('https://')) { toast('Enter a valid https:// .glb/.gltf URL', 'warn'); return; }
+      if (!threeState.ready) { toast('Three.js WebGL unavailable', 'error'); return; }
       try {
-        toast('Loading external GLB/GLTF...');
         const mod = await import('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/loaders/GLTFLoader.js');
-        const loader = new mod.GLTFLoader();
-        loader.load(
-          url,
-          (gltf) => {
-            if (threeState.customModel) threeState.anchorGroup.remove(threeState.customModel);
-            const root = gltf.scene;
-            root.scale.setScalar(0.8);
-            threeState.customModel = root;
-            threeState.anchorGroup.add(root);
-            state.propType = 'custom';
-            toast('Custom 3D model attached to landmark anchor');
-          },
-          undefined,
-          () => toast('Failed to fetch GLB/GLTF (CORS or offline)', 'error')
-        );
-      } catch {
-        toast('GLTFLoader module unavailable offline', 'error');
-      }
+        new mod.GLTFLoader().load(url, (gltf) => {
+          if (threeState.customModel) threeState.anchorGroup.remove(threeState.customModel);
+          threeState.customModel = gltf.scene; threeState.customModel.scale.setScalar(0.8);
+          threeState.anchorGroup.add(threeState.customModel); state.propType = 'custom';
+          toast('Custom 3D model attached');
+        }, undefined, () => toast('Failed to fetch GLB/GLTF', 'error'));
+      } catch { toast('GLTFLoader unavailable offline', 'error'); }
     }
 
     function renderThreeOverlay(t) {
       if (!threeState.ready) return;
-      const shouldShow = state.helmetOverlay || state.propType === 'drones' || state.propType === 'bats' || state.propType === 'custom';
       const { renderer, scene, camera, anchorGroup, props, customModel } = threeState;
-
       Object.values(props).forEach((g) => (g.visible = false));
       if (customModel) customModel.visible = false;
-
-      if (!shouldShow || state.propType === 'none') {
-        renderer.clear();
-        return;
+      if (!(state.helmetOverlay || state.propType === 'drones' || state.propType === 'bats' || state.propType === 'custom') || state.propType === 'none') {
+        renderer.clear(); return;
       }
-
-      const worldX = (state.pose.headX - 0.5) * 6.5;
-      const worldY = (0.5 - state.pose.headY) * 3.8 + Math.sin(t * 2.8) * 0.08 * state.bobAmp;
-      anchorGroup.position.set(worldX, worldY, 0);
+      anchorGroup.position.set((state.pose.headX - 0.5) * 6.5, (0.5 - state.pose.headY) * 3.8 + Math.sin(t * 2.8) * 0.08 * state.bobAmp, 0);
       anchorGroup.rotation.set(state.pose.pitch * 0.8, state.pose.yaw * 1.1, state.pose.roll * 0.9);
-      const s = state.propScale * (state.pose.headScale / 0.19);
-      anchorGroup.scale.setScalar(s);
-
-      if (state.propType === 'helmet' && state.helmetOverlay) {
-        props.helmet.visible = true;
-      } else if (state.propType === 'mask' && state.helmetOverlay) {
-        props.mask.visible = true;
-      } else if (state.propType === 'custom' && customModel) {
-        customModel.visible = true;
-      }
-
+      anchorGroup.scale.setScalar(state.propScale * (state.pose.headScale / 0.19));
+      if (state.propType === 'helmet' && state.helmetOverlay) props.helmet.visible = true;
+      else if (state.propType === 'mask' && state.helmetOverlay) props.mask.visible = true;
+      else if (state.propType === 'custom' && customModel) customModel.visible = true;
       if (state.propType === 'drones') {
         props.drones.visible = true;
-        props.drones.children.forEach((d, idx) => {
+        props.drones.children.forEach((d, i) => {
           const a = d.userData.angle + t * 1.8;
-          d.position.set(Math.cos(a) * 1.45, Math.sin(t * 2 + idx) * 0.25 - 0.4, Math.sin(a) * 1.0);
-          d.rotation.y = -a;
+          d.position.set(Math.cos(a) * 1.45, Math.sin(t * 2 + i) * 0.25 - 0.4, Math.sin(a) * 1.0);
         });
       }
-
       if (state.propType === 'bats') {
         props.bats.visible = true;
-        props.bats.children.forEach((b, idx) => {
+        props.bats.children.forEach((b, i) => {
           const a = b.userData.angle + t * 2.2;
-          b.position.set(Math.cos(a) * 1.3, 0.35 + Math.sin(t * 3 + idx) * 0.18, Math.sin(a) * 0.85);
-          b.rotation.y = -a + Math.PI / 2;
-          const flap = Math.sin(t * 16 + idx * 1.3) * 0.65;
-          b.userData.wL.rotation.z = Math.PI / 2 + flap;
-          b.userData.wR.rotation.z = -Math.PI / 2 - flap;
+          b.position.set(Math.cos(a) * 1.3, 0.35 + Math.sin(t * 3 + i) * 0.18, Math.sin(a) * 0.85);
         });
       }
-
       renderer.render(scene, camera);
     }
 
-    /* =========================================================================
-       10 Vanish & AR Effect Initializers & Renderers (Reversible!)
-       ========================================================================= */
     function initEffectForMode(mode, direction = 'vanish') {
+      revealMaskCtx.globalCompositeOperation = 'source-over';
+      revealMaskCtx.globalAlpha = 1;
       revealMaskCtx.clearRect(0, 0, procW, procH);
-      particles = [];
-      bats = [];
-      inkBlobs = [];
-      shards = [];
-      decoys = [];
-
+      particles = []; bats = []; inkBlobs = []; shards = []; decoys = [];
       const tierMult = TIER_CONFIG[state.activeTier].particleMult * state.intensity;
       const batCount = Math.max(10, Math.round(32 * TIER_CONFIG[state.activeTier].batMult * state.intensity));
 
       if (mode === 'bats') {
-        if (direction === 'restore') {
-          revealMaskCtx.fillStyle = '#ffffff';
-          revealMaskCtx.fillRect(0, 0, procW, procH);
-        }
+        if (direction === 'restore') { revealMaskCtx.fillStyle = '#ffffff'; revealMaskCtx.fillRect(0, 0, procW, procH); }
         const fromLeft = direction === 'restore' ? false : (Math.random() > 0.35);
         for (let i = 0; i < batCount; i++) {
-          const yNorm = 0.08 + Math.random() * 0.84;
           bats.push({
             x: fromLeft ? -BASE_W * (0.08 + Math.random() * 0.48) : BASE_W * (1.08 + Math.random() * 0.48),
-            y: yNorm * BASE_H,
+            y: (0.08 + Math.random() * 0.84) * BASE_H,
             vx: (fromLeft ? 1 : -1) * (540 + Math.random() * 380),
             vy: (Math.random() - 0.5) * 90,
-            size: 18 + Math.random() * 24,
-            wingPhase: Math.random() * Math.PI * 2,
-            flapSpeed: 14 + Math.random() * 10,
-            wobbleFreq: 2.5 + Math.random() * 2.5,
-            wobbleAmp: 22 + Math.random() * 38,
-            trailR: 38 + Math.random() * 34,
+            size: 18 + Math.random() * 24, wingPhase: Math.random() * Math.PI * 2,
+            flapSpeed: 14 + Math.random() * 10, wobbleFreq: 2.5 + Math.random() * 2.5,
+            wobbleAmp: 22 + Math.random() * 38, trailR: 38 + Math.random() * 34,
           });
         }
       }
-
       if (mode === 'dissolve') {
-        const count = Math.round(280 * tierMult);
-        for (let i = 0; i < count; i++) {
+        for (let i = 0; i < Math.round(280 * tierMult); i++) {
           particles.push({
             x: (state.pose.chestX + (Math.random() - 0.5) * 0.24) * BASE_W,
             y: (0.16 + Math.random() * 0.72) * BASE_H,
             vx: (Math.random() * 160 + 50) * (Math.random() > 0.15 ? 1 : -0.6),
-            vy: -40 - Math.random() * 130,
-            size: 2.5 + Math.random() * 5.5,
-            delay: Math.random() * 0.65,
-            life: 0.45 + Math.random() * 0.55,
+            vy: -40 - Math.random() * 130, size: 2.5 + Math.random() * 5.5,
+            delay: Math.random() * 0.65, life: 0.45 + Math.random() * 0.55,
             color: i % 3 === 0 ? '#22d3ee' : (i % 5 === 0 ? '#a855f7' : '#cbd5e1'),
           });
         }
       }
-
       if (mode === 'ink') {
-        const cx = state.pose.chestX * BASE_W;
-        const cy = state.pose.chestY * BASE_H;
-        const blobs = Math.round(11 * state.intensity);
+        const cx = state.pose.chestX * BASE_W, cy = state.pose.chestY * BASE_H, blobs = Math.round(11 * state.intensity);
         for (let i = 0; i < blobs; i++) {
-          const angle = (i / blobs) * Math.PI * 2 + Math.random() * 0.4;
-          const dist = Math.random() * 120;
-          inkBlobs.push({
-            x: cx + Math.cos(angle) * dist,
-            y: cy + Math.sin(angle) * dist * 1.4,
-            maxR: 150 + Math.random() * 260,
-            delay: Math.random() * 0.25,
-            wobble: Math.random() * Math.PI * 2,
-          });
+          const a = (i / blobs) * Math.PI * 2 + Math.random() * 0.4, d = Math.random() * 120;
+          inkBlobs.push({ x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d * 1.4, maxR: 150 + Math.random() * 260, delay: Math.random() * 0.25 });
         }
       }
-
       if (mode === 'shatter') {
-        const cx = state.pose.chestX * BASE_W;
-        const cy = state.pose.chestY * BASE_H;
-        const rings = state.activeTier === 'low' ? 3 : 4;
-        const segs = state.activeTier === 'low' ? 8 : 12;
+        const cx = state.pose.chestX * BASE_W, cy = state.pose.chestY * BASE_H;
+        const rings = state.activeTier === 'low' ? 3 : 4, segs = state.activeTier === 'low' ? 8 : 12;
         for (let r = 0; r < rings; r++) {
-          const r0 = r * 85;
-          const r1 = (r + 1) * 95 + 20;
+          const r0 = r * 85, r1 = (r + 1) * 95 + 20;
           for (let s = 0; s < segs; s++) {
-            const a0 = (s / segs) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
-            const a1 = ((s + 1) / segs) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
-            const midA = (a0 + a1) * 0.5;
-            const midR = (r0 + r1) * 0.5;
+            const a0 = (s / segs) * Math.PI * 2, a1 = ((s + 1) / segs) * Math.PI * 2;
+            const mA = (a0 + a1) * 0.5, mR = (r0 + r1) * 0.5;
             shards.push({
-              x: cx + Math.cos(midA) * midR,
-              y: cy + Math.sin(midA) * midR,
-              vx: Math.cos(midA) * (120 + Math.random() * 220),
-              vy: Math.sin(midA) * (90 + Math.random() * 140) - 90,
-              rot: 0,
-              vrot: (Math.random() - 0.5) * 8,
-              delay: r * 0.09 + Math.random() * 0.08,
+              x: cx + Math.cos(mA) * mR, y: cy + Math.sin(mA) * mR,
+              vx: Math.cos(mA) * (120 + Math.random() * 220), vy: Math.sin(mA) * (90 + Math.random() * 140) - 90,
+              vrot: (Math.random() - 0.5) * 8, delay: r * 0.09 + Math.random() * 0.08,
               pts: [
-                { x: Math.cos(a0) * (r0 - midR), y: Math.sin(a0) * (r0 - midR) },
-                { x: Math.cos(a1) * (r0 - midR), y: Math.sin(a1) * (r0 - midR) },
-                { x: Math.cos(a1) * (r1 - midR), y: Math.sin(a1) * (r1 - midR) },
-                { x: Math.cos(a0) * (r1 - midR), y: Math.sin(a0) * (r1 - midR) },
+                { x: Math.cos(a0) * (r0 - mR), y: Math.sin(a0) * (r0 - mR) },
+                { x: Math.cos(a1) * (r0 - mR), y: Math.sin(a1) * (r0 - mR) },
+                { x: Math.cos(a1) * (r1 - mR), y: Math.sin(a1) * (r1 - mR) },
+                { x: Math.cos(a0) * (r1 - mR), y: Math.sin(a0) * (r1 - mR) },
               ],
             });
           }
         }
       }
-
       if (mode === 'decoy') {
         const count = Math.max(3, Math.round(5 * state.intensity));
-        for (let i = 0; i < count; i++) {
-          decoys.push({ angle: (i / count) * Math.PI * 2, radiusX: 210, radiusY: 56 });
-        }
+        for (let i = 0; i < count; i++) decoys.push({ angle: (i / count) * Math.PI * 2, radiusX: 210, radiusY: 56 });
       }
     }
 
     function drawBatShape(ctx, x, y, size, flap, alpha) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.globalAlpha = alpha;
+      ctx.save(); ctx.translate(x, y); ctx.globalAlpha = alpha;
       const wingY = Math.sin(flap) * size * 0.55;
-
-      ctx.fillStyle = '#090d16';
-      ctx.strokeStyle = 'rgba(168,85,247,0.65)';
-      ctx.lineWidth = 1.5;
-
-      ctx.beginPath();
-      ctx.moveTo(0, -size * 0.15);
+      ctx.fillStyle = '#090d16'; ctx.strokeStyle = 'rgba(168,85,247,0.65)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, -size * 0.15);
       ctx.quadraticCurveTo(-size * 0.65, -size * 0.6 + wingY, -size * 1.2, wingY * 0.5);
       ctx.quadraticCurveTo(-size * 0.72, size * 0.25 + wingY * 0.3, -size * 0.45, size * 0.18);
       ctx.quadraticCurveTo(-size * 0.25, size * 0.45, 0, size * 0.25);
       ctx.quadraticCurveTo(size * 0.25, size * 0.45, size * 0.45, size * 0.18);
       ctx.quadraticCurveTo(size * 0.72, size * 0.25 + wingY * 0.3, size * 1.2, wingY * 0.5);
       ctx.quadraticCurveTo(size * 0.65, -size * 0.6 + wingY, 0, -size * 0.15);
-      ctx.closePath();
-      ctx.fill();
-      if (state.bloom) ctx.stroke();
-
+      ctx.closePath(); ctx.fill(); if (state.bloom) ctx.stroke();
       ctx.fillStyle = '#f43f5e';
-      ctx.beginPath();
-      ctx.arc(-size * 0.11, -size * 0.04, Math.max(1.5, size * 0.07), 0, Math.PI * 2);
-      ctx.arc(size * 0.11, -size * 0.04, Math.max(1.5, size * 0.07), 0, Math.PI * 2);
-      ctx.fill();
-
+      ctx.beginPath(); ctx.arc(-size * 0.11, -size * 0.04, Math.max(1.5, size * 0.07), 0, Math.PI * 2);
+      ctx.arc(size * 0.11, -size * 0.04, Math.max(1.5, size * 0.07), 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
@@ -2386,21 +1717,15 @@
       fxCtx.clearRect(0, 0, BASE_W, BASE_H);
 
       if (state.source === 'camera' && ui.video.readyState < 2) {
-        outCtx.fillStyle = '#070c16';
-        outCtx.fillRect(0, 0, BASE_W, BASE_H);
-        outCtx.fillStyle = '#e2e8f0';
-        outCtx.font = '600 28px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-        outCtx.textAlign = 'center';
+        outCtx.fillStyle = '#070c16'; outCtx.fillRect(0, 0, BASE_W, BASE_H);
+        outCtx.fillStyle = '#e2e8f0'; outCtx.font = '600 28px -apple-system, sans-serif'; outCtx.textAlign = 'center';
         outCtx.fillText('Allow camera access to appear live', BASE_W / 2, BASE_H / 2 - 12);
-        outCtx.fillStyle = '#94a3b8';
-        outCtx.font = '400 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        outCtx.fillStyle = '#94a3b8'; outCtx.font = '400 16px -apple-system, sans-serif';
         outCtx.fillText('Click "Live Camera" in Controls → Plate if your browser blocked autoplay.', BASE_W / 2, BASE_H / 2 + 24);
-        outCtx.textAlign = 'left';
-        return;
+        outCtx.textAlign = 'left'; return;
       }
 
       outCtx.drawImage(plateCanvas, 0, 0, BASE_W, BASE_H);
-
       subjectLayerCtx.clearRect(0, 0, procW, procH);
       subjectLayerCtx.globalCompositeOperation = 'source-over';
       subjectLayerCtx.drawImage(workCanvas, 0, 0, procW, procH);
@@ -2408,52 +1733,31 @@
       subjectLayerCtx.drawImage(maskSmoothCanvas, 0, 0, procW, procH);
       subjectLayerCtx.globalCompositeOperation = 'source-over';
 
-      const p = state.vanishProgress;
-      const mode = state.activeMode;
+      const p = state.vanishProgress, mode = state.activeMode;
 
-      if (p <= 0.001) {
-        outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H);
+      // ALWAYS draw full real untouched camera frame when idle or restored
+      if (p <= 0.001 || state.vanishState === 'idle') {
+        outCtx.drawImage(workCanvas, 0, 0, BASE_W, BASE_H);
       } else if (mode === 'bats') {
+        const sx = procW / BASE_W, sy = procH / BASE_H;
         if (state.vanishState === 'vanishing') {
-          revealMaskCtx.fillStyle = '#ffffff';
-          const sx = procW / BASE_W;
-          const sy = procH / BASE_H;
+          revealMaskCtx.globalCompositeOperation = 'source-over'; revealMaskCtx.fillStyle = '#fff';
           bats.forEach((b) => {
-            b.x += b.vx * dt;
-            b.y += (b.vy + Math.sin(t * b.wobbleFreq + b.wingPhase) * b.wobbleAmp) * dt;
-            b.wingPhase += b.flapSpeed * dt;
-            revealMaskCtx.beginPath();
-            revealMaskCtx.arc(b.x * sx, b.y * sy, b.trailR * sx * 1.45, 0, Math.PI * 2);
-            revealMaskCtx.fill();
+            b.x += b.vx * dt; b.y += (b.vy + Math.sin(t * b.wobbleFreq + b.wingPhase) * b.wobbleAmp) * dt; b.wingPhase += b.flapSpeed * dt;
+            revealMaskCtx.beginPath(); revealMaskCtx.arc(b.x * sx, b.y * sy, b.trailR * sx * 1.45, 0, Math.PI * 2); revealMaskCtx.fill();
             drawBatShape(fxCtx, b.x, b.y, b.size, b.wingPhase, 0.96);
           });
-          if (p > 0.86) {
-            revealMaskCtx.globalAlpha = (p - 0.86) / 0.14;
-            revealMaskCtx.fillRect(0, 0, procW, procH);
-            revealMaskCtx.globalAlpha = 1;
-          }
+          if (p > 0.86) { revealMaskCtx.globalAlpha = (p - 0.86) / 0.14; revealMaskCtx.fillRect(0, 0, procW, procH); revealMaskCtx.globalAlpha = 1; }
         } else if (state.vanishState === 'restoring') {
-          revealMaskCtx.globalCompositeOperation = 'destination-out';
-          revealMaskCtx.fillStyle = '#ffffff';
-          const sx = procW / BASE_W;
-          const sy = procH / BASE_H;
+          revealMaskCtx.globalCompositeOperation = 'destination-out'; revealMaskCtx.fillStyle = '#fff';
           bats.forEach((b) => {
-            b.x += b.vx * dt;
-            b.y += (b.vy + Math.sin(t * b.wobbleFreq + b.wingPhase) * b.wobbleAmp) * dt;
-            b.wingPhase += b.flapSpeed * dt;
-            revealMaskCtx.beginPath();
-            revealMaskCtx.arc(b.x * sx, b.y * sy, b.trailR * sx * 1.55, 0, Math.PI * 2);
-            revealMaskCtx.fill();
+            b.x += b.vx * dt; b.y += (b.vy + Math.sin(t * b.wobbleFreq + b.wingPhase) * b.wobbleAmp) * dt; b.wingPhase += b.flapSpeed * dt;
+            revealMaskCtx.beginPath(); revealMaskCtx.arc(b.x * sx, b.y * sy, b.trailR * sx * 1.55, 0, Math.PI * 2); revealMaskCtx.fill();
             drawBatShape(fxCtx, b.x, b.y, b.size, b.wingPhase, 0.96);
           });
-          if (p < 0.14) {
-            revealMaskCtx.globalAlpha = 1 - (p / 0.14);
-            revealMaskCtx.fillRect(0, 0, procW, procH);
-            revealMaskCtx.globalAlpha = 1;
-          }
+          if (p < 0.14) { revealMaskCtx.globalAlpha = 1 - p / 0.14; revealMaskCtx.fillRect(0, 0, procW, procH); revealMaskCtx.globalAlpha = 1; }
           revealMaskCtx.globalCompositeOperation = 'source-over';
         }
-
         if (p < 0.999) {
           subjectLayerCtx.globalCompositeOperation = 'destination-out';
           subjectLayerCtx.drawImage(revealMaskCanvas, 0, 0, procW, procH);
@@ -2461,421 +1765,171 @@
           outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H);
         }
       } else if (mode === 'dissolve') {
-        outCtx.save();
-        outCtx.globalAlpha = Math.max(0, 1 - p * 1.15);
-        outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H);
-        outCtx.restore();
-
+        outCtx.save(); outCtx.globalAlpha = Math.max(0, 1 - p * 1.15); outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H); outCtx.restore();
         particles.forEach((pt) => {
           const local = (p - pt.delay) / pt.life;
           if (local > 0 && local < 1) {
-            const px = pt.x + pt.vx * local * 2.2;
-            const py = pt.y + pt.vy * local * 2.0 + local * local * 95;
-            fxCtx.save();
-            fxCtx.globalAlpha = 1 - local;
-            fxCtx.fillStyle = pt.color;
-            if (state.bloom) {
-              fxCtx.shadowColor = pt.color;
-              fxCtx.shadowBlur = 10;
-            }
-            fxCtx.fillRect(px, py, pt.size * (1 - local * 0.5), pt.size * (1 - local * 0.5));
+            fxCtx.save(); fxCtx.globalAlpha = 1 - local; fxCtx.fillStyle = pt.color;
+            fxCtx.fillRect(pt.x + pt.vx * local * 2.2, pt.y + pt.vy * local * 2.0 + local * local * 95, pt.size * (1 - local * 0.5), pt.size * (1 - local * 0.5));
             fxCtx.restore();
           }
         });
       } else if (mode === 'portal') {
-        const cx = state.pose.chestX * BASE_W;
-        const cy = state.pose.chestY * BASE_H;
-        const scale = Math.max(0.01, 1 - p);
-        const angle = p * Math.PI * 3.8;
-
-        const riftR = Math.sin(p * Math.PI) * 240;
+        const cx = state.pose.chestX * BASE_W, cy = state.pose.chestY * BASE_H, riftR = Math.sin(p * Math.PI) * 240;
         if (riftR > 4) {
-          fxCtx.save();
-          fxCtx.translate(cx, cy);
+          fxCtx.save(); fxCtx.translate(cx, cy);
           const rg = fxCtx.createRadialGradient(0, 0, riftR * 0.08, 0, 0, riftR);
-          rg.addColorStop(0, 'rgba(6, 182, 212, 0.92)');
-          rg.addColorStop(0.45, 'rgba(168, 85, 247, 0.65)');
-          rg.addColorStop(1, 'rgba(15, 23, 42, 0)');
-          fxCtx.fillStyle = rg;
-          fxCtx.beginPath();
-          fxCtx.arc(0, 0, riftR, 0, Math.PI * 2);
-          fxCtx.fill();
-
-          fxCtx.strokeStyle = 'rgba(224, 242, 254, 0.8)';
-          fxCtx.lineWidth = 3;
-          for (let k = 0; k < 3; k++) {
-            fxCtx.beginPath();
-            fxCtx.arc(0, 0, riftR * (0.4 + k * 0.22), t * 4 + k, t * 4 + k + 2.2);
-            fxCtx.stroke();
-          }
-          fxCtx.restore();
+          rg.addColorStop(0, 'rgba(6,182,212,0.92)'); rg.addColorStop(0.45, 'rgba(168,85,247,0.65)'); rg.addColorStop(1, 'rgba(15,23,42,0)');
+          fxCtx.fillStyle = rg; fxCtx.beginPath(); fxCtx.arc(0, 0, riftR, 0, Math.PI * 2); fxCtx.fill(); fxCtx.restore();
         }
-
-        outCtx.save();
-        outCtx.translate(cx, cy);
-        outCtx.rotate(angle);
-        outCtx.scale(scale, scale);
-        outCtx.globalAlpha = 1 - p * 0.85;
-        outCtx.drawImage(subjectLayerCanvas, -cx, -cy, BASE_W, BASE_H);
-        outCtx.restore();
+        outCtx.save(); outCtx.translate(cx, cy); outCtx.rotate(p * Math.PI * 3.8); outCtx.scale(Math.max(0.01, 1 - p), Math.max(0.01, 1 - p));
+        outCtx.globalAlpha = 1 - p * 0.85; outCtx.drawImage(subjectLayerCanvas, -cx, -cy, BASE_W, BASE_H); outCtx.restore();
       } else if (mode === 'glitch') {
-        const slices = state.activeTier === 'low' ? 14 : 28;
-        const sliceH = BASE_H / slices;
-        const tear = p * 95 * state.intensity;
+        const slices = state.activeTier === 'low' ? 14 : 28, sliceH = BASE_H / slices, tear = p * 95 * state.intensity;
         outCtx.save();
         for (let i = 0; i < slices; i++) {
           if (Math.random() < p * 0.72) continue;
-          const dx = (Math.random() - 0.5) * tear * 2;
-          const sy = (i / slices) * procH;
-          const sh = procH / slices;
           outCtx.globalAlpha = Math.max(0.05, 1 - p * 0.92);
-          outCtx.drawImage(subjectLayerCanvas, 0, sy, procW, sh, dx, i * sliceH, BASE_W, sliceH + 1);
+          outCtx.drawImage(subjectLayerCanvas, 0, (i / slices) * procH, procW, procH / slices, (Math.random() - 0.5) * tear * 2, i * sliceH, BASE_W, sliceH + 1);
         }
-        fxCtx.save();
-        fxCtx.globalCompositeOperation = 'screen';
-        for (let i = 0; i < 6; i++) {
-          fxCtx.fillStyle = i % 2 === 0 ? 'rgba(244,63,94,0.32)' : 'rgba(34,211,238,0.32)';
-          fxCtx.fillRect(Math.random() * BASE_W * 0.4, Math.random() * BASE_H, BASE_W * 0.65, 6 + Math.random() * 14);
-        }
-        fxCtx.restore();
         outCtx.restore();
       } else if (mode === 'ink') {
-        revealMaskCtx.clearRect(0, 0, procW, procH);
-        revealMaskCtx.fillStyle = '#ffffff';
-        const sx = procW / BASE_W;
-        const sy = procH / BASE_H;
+        revealMaskCtx.clearRect(0, 0, procW, procH); revealMaskCtx.fillStyle = '#fff';
+        const sx = procW / BASE_W, sy = procH / BASE_H;
         inkBlobs.forEach((b) => {
           const local = Math.max(0, Math.min(1, (p - b.delay) / 0.72));
-          if (local > 0) {
-            const r = b.maxR * local;
-            revealMaskCtx.beginPath();
-            revealMaskCtx.arc(b.x * sx, b.y * sy, r * sx, 0, Math.PI * 2);
-            revealMaskCtx.fill();
-
-            fxCtx.save();
-            fxCtx.strokeStyle = `rgba(30, 27, 75, ${Math.max(0, 0.55 - local * 0.5)})`;
-            fxCtx.lineWidth = 10;
-            fxCtx.beginPath();
-            fxCtx.arc(b.x, b.y, r, 0, Math.PI * 2);
-            fxCtx.stroke();
-            fxCtx.restore();
-          }
+          if (local > 0) { revealMaskCtx.beginPath(); revealMaskCtx.arc(b.x * sx, b.y * sy, b.maxR * local * sx, 0, Math.PI * 2); revealMaskCtx.fill(); }
         });
         subjectLayerCtx.globalCompositeOperation = 'destination-out';
         subjectLayerCtx.drawImage(revealMaskCanvas, 0, 0, procW, procH);
         subjectLayerCtx.globalCompositeOperation = 'source-over';
         outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H);
       } else if (mode === 'shatter') {
-        if (p < 0.25) {
-          outCtx.save();
-          outCtx.globalAlpha = 1 - p * 3.5;
-          outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H);
-          outCtx.restore();
-        }
+        if (p < 0.25) { outCtx.save(); outCtx.globalAlpha = 1 - p * 3.5; outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H); outCtx.restore(); }
         shards.forEach((sh) => {
-          const local = Math.max(0, (p - sh.delay) / 0.75);
-          if (local <= 0) return;
-          const x = sh.x + sh.vx * local;
-          const y = sh.y + sh.vy * local + local * local * 420;
-          fxCtx.save();
-          fxCtx.translate(x, y);
-          fxCtx.rotate(sh.vrot * local);
-          fxCtx.globalAlpha = Math.max(0, 1 - local * 0.95);
-          fxCtx.fillStyle = 'rgba(186, 230, 253, 0.45)';
-          fxCtx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
-          fxCtx.lineWidth = 1.6;
-          fxCtx.beginPath();
-          sh.pts.forEach((pt, idx) => (idx === 0 ? fxCtx.moveTo(pt.x, pt.y) : fxCtx.lineTo(pt.x, pt.y)));
-          fxCtx.closePath();
-          fxCtx.fill();
-          fxCtx.stroke();
-          fxCtx.restore();
+          const local = Math.max(0, (p - sh.delay) / 0.75); if (local <= 0) return;
+          fxCtx.save(); fxCtx.translate(sh.x + sh.vx * local, sh.y + sh.vy * local + local * local * 420); fxCtx.rotate(sh.vrot * local);
+          fxCtx.globalAlpha = Math.max(0, 1 - local * 0.95); fxCtx.fillStyle = 'rgba(186,230,253,0.45)'; fxCtx.strokeStyle = 'rgba(224,242,254,0.9)';
+          fxCtx.beginPath(); sh.pts.forEach((pt, i) => (i === 0 ? fxCtx.moveTo(pt.x, pt.y) : fxCtx.lineTo(pt.x, pt.y))); fxCtx.closePath(); fxCtx.fill(); fxCtx.stroke(); fxCtx.restore();
         });
       } else if (mode === 'shadow') {
-        const shiftX = p * BASE_W * 0.65;
-        outCtx.save();
-        outCtx.globalAlpha = Math.max(0, 0.88 - p * 0.55);
-        outCtx.filter = 'brightness(0) contrast(1.4)';
-        outCtx.drawImage(subjectLayerCanvas, shiftX, Math.sin(p * Math.PI) * -18, BASE_W, BASE_H);
-        outCtx.filter = 'none';
-        outCtx.restore();
-
-        outCtx.save();
-        outCtx.globalAlpha = Math.max(0, 1 - p * 1.45);
-        outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H);
-        outCtx.restore();
+        outCtx.save(); outCtx.globalAlpha = Math.max(0, 0.88 - p * 0.55); outCtx.filter = 'brightness(0) contrast(1.4)';
+        outCtx.drawImage(subjectLayerCanvas, p * BASE_W * 0.65, Math.sin(p * Math.PI) * -18, BASE_W, BASE_H); outCtx.filter = 'none'; outCtx.restore();
+        outCtx.save(); outCtx.globalAlpha = Math.max(0, 1 - p * 1.45); outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H); outCtx.restore();
       } else if (mode === 'laser') {
-        const scanY = p * BASE_H;
-        const srcY = p * procH;
-        if (srcY < procH) {
-          outCtx.drawImage(subjectLayerCanvas, 0, srcY, procW, procH - srcY, 0, scanY, BASE_W, BASE_H - scanY);
-        }
-        fxCtx.save();
-        const lg = fxCtx.createLinearGradient(0, scanY - 34, 0, scanY + 34);
-        lg.addColorStop(0, 'rgba(34,211,238,0)');
-        lg.addColorStop(0.5, 'rgba(34,211,238,0.95)');
-        lg.addColorStop(1, 'rgba(34,211,238,0)');
-        fxCtx.fillStyle = lg;
-        fxCtx.fillRect(0, scanY - 34, BASE_W, 68);
-        fxCtx.fillStyle = '#e0f2fe';
-        fxCtx.fillRect(0, scanY - 2, BASE_W, 4);
-        fxCtx.restore();
+        const scanY = p * BASE_H, srcY = p * procH;
+        if (srcY < procH) outCtx.drawImage(subjectLayerCanvas, 0, srcY, procW, procH - srcY, 0, scanY, BASE_W, BASE_H - scanY);
+        fxCtx.save(); const lg = fxCtx.createLinearGradient(0, scanY - 34, 0, scanY + 34);
+        lg.addColorStop(0, 'rgba(34,211,238,0)'); lg.addColorStop(0.5, 'rgba(34,211,238,0.95)'); lg.addColorStop(1, 'rgba(34,211,238,0)');
+        fxCtx.fillStyle = lg; fxCtx.fillRect(0, scanY - 34, BASE_W, 68); fxCtx.fillStyle = '#e0f2fe'; fxCtx.fillRect(0, scanY - 2, BASE_W, 4); fxCtx.restore();
       } else if (mode === 'decoy') {
-        const cx = state.pose.chestX * BASE_W;
-        const cy = state.pose.chestY * BASE_H;
-        const strobe = Math.sin(p * Math.PI * 10) > 0 ? 1 : 0.25;
-        outCtx.save();
-        outCtx.globalAlpha = Math.max(0, (1 - p) * strobe);
-        outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H);
-        outCtx.restore();
-
-        decoys.forEach((d, idx) => {
+        const cx = state.pose.chestX * BASE_W, cy = state.pose.chestY * BASE_H;
+        outCtx.save(); outCtx.globalAlpha = Math.max(0, (1 - p) * (Math.sin(p * Math.PI * 10) > 0 ? 1 : 0.25));
+        outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H); outCtx.restore();
+        decoys.forEach((d, i) => {
           const a = d.angle + t * 5.2 + p * 8;
-          const ox = cx + Math.cos(a) * d.radiusX;
-          const oy = cy + Math.sin(a) * d.radiusY;
-          const depth = (Math.sin(a) + 1) * 0.5;
-          fxCtx.save();
-          fxCtx.translate(ox, oy);
-          fxCtx.globalAlpha = Math.max(0, (1 - p * 0.75) * (0.35 + depth * 0.6));
-          fxCtx.strokeStyle = idx % 2 === 0 ? '#22d3ee' : '#a855f7';
-          fxCtx.lineWidth = 3;
-          fxCtx.beginPath();
-          fxCtx.arc(0, 0, 26 + depth * 12, 0, Math.PI * 2);
-          fxCtx.stroke();
-          fxCtx.fillStyle = 'rgba(34,211,238,0.22)';
-          fxCtx.fill();
-          fxCtx.restore();
+          fxCtx.save(); fxCtx.translate(cx + Math.cos(a) * d.radiusX, cy + Math.sin(a) * d.radiusY);
+          fxCtx.globalAlpha = Math.max(0, (1 - p * 0.75) * 0.75);
+          fxCtx.strokeStyle = i % 2 === 0 ? '#22d3ee' : '#a855f7'; fxCtx.lineWidth = 3;
+          fxCtx.beginPath(); fxCtx.arc(0, 0, 30, 0, Math.PI * 2); fxCtx.stroke(); fxCtx.restore();
         });
       }
 
       renderThreeOverlay(t);
-      if (threeState.ready) {
-        if (state.occlusion && p < 0.8 && (state.propType === 'drones' || state.propType === 'bats')) {
-          outCtx.save();
-          outCtx.globalAlpha = 0.9;
-          outCtx.drawImage(threeCanvas, 0, 0, BASE_W, BASE_H);
-          outCtx.restore();
-        } else {
-          outCtx.drawImage(threeCanvas, 0, 0, BASE_W, BASE_H);
-        }
-      }
-
+      if (threeState.ready) outCtx.drawImage(threeCanvas, 0, 0, BASE_W, BASE_H);
       outCtx.drawImage(fxCanvas, 0, 0, BASE_W, BASE_H);
       state.fxMs = performance.now() - fxStart;
     }
 
-    /* =========================================================================
-       Adaptive Auto-Graphics Governor & Telemetry
-       ========================================================================= */
     function updateGovernorAndHud(dt) {
       const instFps = dt > 0 ? Math.min(120, 1 / dt) : 60;
       state.fps = state.fps === 0 ? instFps : state.fps * 0.88 + instFps * 0.12;
-      state.fpsHistory.push(state.fps);
-      if (state.fpsHistory.length > 60) state.fpsHistory.shift();
-
-      if (state.qualityPreset === 'auto') {
-        if (state.fps < 24) {
-          state.lowFpsStreak += dt;
-          state.highFpsStreak = 0;
-          if (state.lowFpsStreak > 1.2) {
-            if (state.activeTier === 'high') applyTier('medium', true);
-            else if (state.activeTier === 'medium') applyTier('low', true);
-            state.lowFpsStreak = 0;
-          }
-        } else if (state.fps >= 55) {
-          state.highFpsStreak += dt;
-          state.lowFpsStreak = 0;
-          if (state.highFpsStreak > 2.5) {
-            if (state.activeTier === 'low') applyTier('medium', true);
-            else if (state.activeTier === 'medium') applyTier('high', true);
-            state.highFpsStreak = 0;
-          }
-        } else {
-          state.lowFpsStreak = 0;
-          state.highFpsStreak = 0;
-        }
-      }
-
+      state.fpsHistory.push(state.fps); if (state.fpsHistory.length > 60) state.fpsHistory.shift();
       const fpsInt = Math.round(state.fps);
       ui.chipFps.innerHTML = `FPS <strong>${fpsInt}</strong>`;
       ui.chipFps.className = fpsInt >= 45 ? 'chip ok' : fpsInt >= 24 ? 'chip warn' : 'chip danger';
       ui.chipTier.innerHTML = `TIER <strong>${state.activeTier.toUpperCase()}</strong>`;
-
       if (state.vanishProgress > 0.01 && state.vanishProgress < 0.999) {
-        ui.vanishPill.classList.add('visible');
-        ui.vanishFill.style.width = `${Math.round(state.vanishProgress * 100)}%`;
-        ui.vanishPct.textContent = `${Math.round(state.vanishProgress * 100)}%`;
-      } else {
-        ui.vanishPill.classList.remove('visible');
-      }
+        ui.vanishPill.classList.add('visible'); ui.vanishFill.style.width = `${Math.round(state.vanishProgress * 100)}%`; ui.vanishPct.textContent = `${Math.round(state.vanishProgress * 100)}%`;
+      } else ui.vanishPill.classList.remove('visible');
       ui.activeModeState.textContent = state.vanishState.toUpperCase();
-
       if (state.debugHud) {
-        ui.dbgFps.textContent = state.fps.toFixed(1);
-        ui.dbgBudget.textContent = `${(1000 / state.fpsCap).toFixed(1)}ms`;
-        ui.dbgSegMs.textContent = `${state.segMs.toFixed(1)}ms`;
-        ui.dbgFxMs.textContent = `${state.fxMs.toFixed(1)}ms`;
+        ui.dbgFps.textContent = state.fps.toFixed(1); ui.dbgBudget.textContent = `${(1000 / state.fpsCap).toFixed(1)}ms`;
+        ui.dbgSegMs.textContent = `${state.segMs.toFixed(1)}ms`; ui.dbgFxMs.textContent = `${state.fxMs.toFixed(1)}ms`;
         ui.dbgParticles.textContent = String(particles.length + shards.length);
         ui.dbgEntities.textContent = String(bats.length + inkBlobs.length + decoys.length);
-        const yDeg = Math.round((state.pose.yaw * 180) / Math.PI);
-        const pDeg = Math.round((state.pose.pitch * 180) / Math.PI);
-        const rDeg = Math.round((state.pose.roll * 180) / Math.PI);
-        ui.dbgPose.textContent = `${yDeg}/${pDeg}/${rDeg}`;
-
-        const mctx = ui.dbgMask.getContext('2d');
-        mctx.clearRect(0, 0, ui.dbgMask.width, ui.dbgMask.height);
-        mctx.drawImage(maskSmoothCanvas, 0, 0, ui.dbgMask.width, ui.dbgMask.height);
-
-        const gctx = ui.dbgGraph.getContext('2d');
-        gctx.clearRect(0, 0, ui.dbgGraph.width, ui.dbgGraph.height);
-        gctx.strokeStyle = '#22d3ee';
-        gctx.lineWidth = 1.5;
-        gctx.beginPath();
-        state.fpsHistory.forEach((v, i) => {
-          const x = (i / (state.fpsHistory.length - 1)) * ui.dbgGraph.width;
-          const y = ui.dbgGraph.height - (Math.min(70, v) / 70) * ui.dbgGraph.height;
-          if (i === 0) gctx.moveTo(x, y);
-          else gctx.lineTo(x, y);
-        });
-        gctx.stroke();
+        ui.dbgMask.getContext('2d').drawImage(maskSmoothCanvas, 0, 0, ui.dbgMask.width, ui.dbgMask.height);
       }
     }
 
     function applyTier(tier, silent = false) {
-      const cfg = TIER_CONFIG[tier];
-      if (!cfg) return;
-      state.activeTier = tier;
-      state.resScale = cfg.resScale;
-      state.bloom = cfg.bloom;
-      state.smooth = cfg.smooth;
+      const cfg = TIER_CONFIG[tier]; if (!cfg) return;
+      state.activeTier = tier; state.resScale = cfg.resScale; state.bloom = cfg.bloom; state.smooth = cfg.smooth;
       resizeProcessingBuffers(state.resScale);
-      $('rngResScale').value = state.resScale;
-      $('valResScale').textContent = `${state.resScale.toFixed(2)}x`;
-      $('chkBloom').checked = state.bloom;
-      $('rngSmooth').value = state.smooth;
-      $('valSmooth').textContent = state.smooth.toFixed(2);
       if (!silent) toast(`Graphics preset set to ${tier.toUpperCase()}`);
     }
 
-    /* =========================================================================
-       State Triggers (Vanish / Restore / Export / Recording)
-       ========================================================================= */
     function triggerVanish() {
+      state.lastGestureTime = performance.now() + 900;
       initEffectForMode(state.activeMode, 'vanish');
       state.vanishState = 'vanishing';
       state.vanishProgress = 0.005;
     }
 
     function triggerRestore() {
+      state.lastGestureTime = performance.now() + 900;
       if (state.vanishProgress <= 0.005 && state.vanishState === 'idle') {
-        toast('Already fully visible — trigger Vanish first');
+        toast('Already fully visible');
         return;
       }
       initEffectForMode(state.activeMode, 'restore');
       state.vanishState = 'restoring';
-      if (state.vanishProgress <= 0.02) state.vanishProgress = 1.0;
+      if (state.vanishProgress < 0.05) state.vanishProgress = 1.0;
     }
 
     function probeRecCodec() {
-      const candidates = [
-        'video/webm;codecs=vp9',
-        'video/webm;codecs=vp8',
-        'video/webm',
-        'video/mp4',
-      ];
-      if (typeof MediaRecorder === 'undefined') {
-        ui.recFormatInfo.textContent = 'MediaRecorder unavailable in this browser; PNG snapshot ready.';
-        return;
-      }
-      for (const mime of candidates) {
-        if (MediaRecorder.isTypeSupported(mime)) {
-          state.recMimeType = mime;
-          ui.recFormatInfo.textContent = `Ready codec: ${mime}. Zero backend dependencies; Electron / Tauri / WebView2 ready.`;
-          return;
-        }
-      }
-      ui.recFormatInfo.textContent = 'Default MediaRecorder container enabled.';
+      const cands = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+      if (typeof MediaRecorder === 'undefined') { ui.recFormatInfo.textContent = 'MediaRecorder unavailable.'; return; }
+      for (const m of cands) { if (MediaRecorder.isTypeSupported(m)) { state.recMimeType = m; ui.recFormatInfo.textContent = `Ready codec: ${m}`; return; } }
     }
 
     function toggleRecording() {
-      if (state.isRecording) {
-        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-        return;
-      }
-      if (typeof MediaRecorder === 'undefined' || !ui.out.captureStream) {
-        toast('Recording unsupported in this browser', 'error');
-        return;
-      }
-      try {
-        recordedChunks = [];
-        const recStream = ui.out.captureStream(30);
-        const opts = state.recMimeType ? { mimeType: state.recMimeType } : undefined;
-        mediaRecorder = new MediaRecorder(recStream, opts);
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-        };
-        mediaRecorder.onstop = () => {
-          state.isRecording = false;
-          ui.liveDot.classList.remove('recording');
-          ui.btnRecord.classList.remove('active');
-          ui.btnRecord.textContent = 'Record';
-          ui.btnRecordPanel.textContent = 'Start Recording';
-          const ext = state.recMimeType.includes('mp4') ? 'mp4' : 'webm';
-          const blob = new Blob(recordedChunks, { type: state.recMimeType || 'video/webm' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `vanishar-${Date.now()}.${ext}`;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 4000);
-          toast(`Saved recording (.${ext})`);
-        };
-        mediaRecorder.start(250);
-        state.isRecording = true;
-        ui.liveDot.classList.add('recording');
-        ui.btnRecord.classList.add('active');
-        ui.btnRecord.textContent = 'Stop Rec';
-        ui.btnRecordPanel.textContent = 'Stop Recording';
-        toast('Recording composite output...');
-      } catch (err) {
-        toast('Could not start MediaRecorder', 'error');
-      }
+      if (state.isRecording) { if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop(); return; }
+      if (typeof MediaRecorder === 'undefined' || !ui.out.captureStream) { toast('Recording unsupported', 'error'); return; }
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(ui.out.captureStream(30), state.recMimeType ? { mimeType: state.recMimeType } : undefined);
+      mediaRecorder.ondataavailable = (e) => { if (e.data?.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        state.isRecording = false; ui.liveDot.classList.remove('recording'); ui.btnRecord.classList.remove('active');
+        ui.btnRecord.textContent = 'Record'; ui.btnRecordPanel.textContent = 'Start Recording';
+        const ext = state.recMimeType.includes('mp4') ? 'mp4' : 'webm';
+        const url = URL.createObjectURL(new Blob(recordedChunks, { type: state.recMimeType || 'video/webm' }));
+        const a = document.createElement('a'); a.href = url; a.download = `vanishar-${Date.now()}.${ext}`; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      };
+      mediaRecorder.start(250); state.isRecording = true; ui.liveDot.classList.add('recording');
+      ui.btnRecord.classList.add('active'); ui.btnRecord.textContent = 'Stop Rec'; ui.btnRecordPanel.textContent = 'Stop Recording';
     }
 
     function downloadSnapshot() {
-      const a = document.createElement('a');
-      a.download = `vanishar-snapshot-${Date.now()}.png`;
-      a.href = ui.out.toDataURL('image/png');
-      a.click();
-      toast('PNG snapshot downloaded');
+      const a = document.createElement('a'); a.download = `vanishar-${Date.now()}.png`; a.href = ui.out.toDataURL('image/png'); a.click();
     }
 
-    /* =========================================================================
-       Main Animation Loop
-       ========================================================================= */
     function tick(now) {
       rafId = requestAnimationFrame(tick);
-      const minInterval = 1000 / state.fpsCap;
-      const rawDt = (now - state.lastFrameTime) / 1000;
-      if (now - state.lastFrameTime < minInterval - 1) return;
-
-      const dt = Math.min(0.08, Math.max(0.001, rawDt));
-      state.lastFrameTime = now;
-      state.elapsed += dt;
+      if (now - state.lastFrameTime < 1000 / state.fpsCap - 1) return;
+      const dt = Math.min(0.08, Math.max(0.001, (now - state.lastFrameTime) / 1000));
+      state.lastFrameTime = now; state.elapsed += dt;
 
       if (state.vanishState === 'vanishing') {
         state.vanishProgress += dt / state.vanishDuration;
-        if (state.vanishProgress >= 1) {
-          state.vanishProgress = 1;
-          state.vanishState = 'vanished';
-          state.autoLoopTimer = 0;
-        }
+        if (state.vanishProgress >= 1) { state.vanishProgress = 1; state.vanishState = 'vanished'; state.autoLoopTimer = 0; }
       } else if (state.vanishState === 'restoring') {
         state.vanishProgress -= dt / Math.max(0.6, state.vanishDuration * 0.55);
         if (state.vanishProgress <= 0) {
-          state.vanishProgress = 0;
-          state.vanishState = 'idle';
-          state.autoLoopTimer = 0;
+          state.vanishProgress = 0; state.vanishState = 'idle'; state.autoLoopTimer = 0;
+          bats = []; particles = []; inkBlobs = []; shards = []; decoys = [];
+          revealMaskCtx.globalCompositeOperation = 'source-over'; revealMaskCtx.globalAlpha = 1; revealMaskCtx.clearRect(0, 0, procW, procH);
         }
       } else if (state.autoLoop) {
         state.autoLoopTimer += dt;
@@ -2884,250 +1938,106 @@
       }
 
       const segStart = performance.now();
-      if (state.source === 'demo') {
-        drawDemoFrame(state.elapsed);
-      } else if (ui.video.readyState >= 2) {
-        workCtx.save();
-        if (state.mirror) {
-          workCtx.translate(procW, 0);
-          workCtx.scale(-1, 1);
-        }
-        workCtx.drawImage(ui.video, 0, 0, procW, procH);
-        workCtx.restore();
-
-        if (state.trackerMode === 'mediapipe' && mpSegmenter) {
-          runMediaPipeSegmentation(now);
-        } else {
-          runOfflineSegmentation();
-        }
+      if (state.source === 'demo') drawDemoFrame(state.elapsed);
+      else if (ui.video.readyState >= 2) {
+        workCtx.save(); if (state.mirror) { workCtx.translate(procW, 0); workCtx.scale(-1, 1); }
+        workCtx.drawImage(ui.video, 0, 0, procW, procH); workCtx.restore();
+        if (state.trackerMode === 'mediapipe' && mpSegmenter) runMediaPipeSegmentation(now);
+        else runOfflineSegmentation();
       }
-      refineMask();
-      evaluateHandGesture(now);
-      state.segMs = performance.now() - segStart;
-
-      compositeAndRenderEffects(dt, state.elapsed);
-      updateGovernorAndHud(dt);
+      refineMask(); evaluateHandGesture(now); state.segMs = performance.now() - segStart;
+      compositeAndRenderEffects(dt, state.elapsed); updateGovernorAndHud(dt);
     }
 
-    /* =========================================================================
-       UI Wiring & Event Listeners
-       ========================================================================= */
     function renderModeGrid() {
-      const grid = $('modeGrid');
-      grid.innerHTML = '';
+      const grid = $('modeGrid'); grid.innerHTML = '';
       MODES.forEach((m) => {
         const btn = document.createElement('button');
         btn.className = `mode-card ${state.activeMode === m.id ? 'active' : ''}`;
-        btn.innerHTML = `
-          <div class="mode-icon">${m.icon}</div>
-          <div class="mode-meta">
-            <div class="mode-name">${m.name}</div>
-            <div class="mode-desc">${m.desc}</div>
-          </div>
-          <span class="mode-key">${m.key}</span>
-        `;
-        btn.addEventListener('click', () => selectMode(m.id));
-        grid.appendChild(btn);
+        btn.innerHTML = `<div class="mode-icon">${m.icon}</div><div class="mode-meta"><div class="mode-name">${m.name}</div><div class="mode-desc">${m.desc}</div></div><span class="mode-key">${m.key}</span>`;
+        btn.addEventListener('click', () => selectMode(m.id)); grid.appendChild(btn);
       });
     }
 
     function selectMode(id) {
-      const m = MODES.find((x) => x.id === id);
-      if (!m) return;
-      state.activeMode = id;
-      ui.vanishModeLabel.textContent = m.name;
-      updateGestureCues();
-      renderModeGrid();
-      savePref('mode', id);
-      if (state.vanishState === 'vanishing' || state.vanishState === 'vanished') {
-        triggerVanish();
-      }
+      const m = MODES.find((x) => x.id === id); if (!m) return;
+      state.activeMode = id; ui.vanishModeLabel.textContent = m.name; updateGestureCues(); renderModeGrid(); savePref('mode', id);
+      if (state.vanishState === 'vanishing' || state.vanishState === 'vanished') triggerVanish();
     }
 
     function syncSourceButtons() {
       $('btnSourceDemo').classList.toggle('active', state.source === 'demo');
       $('btnSourceCamera').classList.toggle('active', state.source === 'camera');
-      ui.chipTracker.innerHTML = state.source === 'demo'
-        ? 'TRACK <strong>DEMO</strong>'
-        : `TRACK <strong>${state.trackerMode.toUpperCase()}</strong>`;
+      ui.chipTracker.innerHTML = state.source === 'demo' ? 'TRACK <strong>DEMO</strong>' : `TRACK <strong>${state.trackerMode.toUpperCase()}</strong>`;
     }
 
     function wireEvents() {
-      document.querySelectorAll('.tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-          btn.classList.add('active');
-          $('tab-' + btn.dataset.tab).classList.add('active');
-        });
-      });
-
-      const toggleDrawer = () => {
-        const collapsed = ui.drawer.classList.toggle('collapsed');
-        $('btnToggleDrawer').classList.toggle('active', !collapsed);
-      };
-      $('btnToggleDrawer').addEventListener('click', toggleDrawer);
-      $('btnCloseDrawer').addEventListener('click', toggleDrawer);
-
-      const setDebug = (val) => {
-        state.debugHud = val;
-        ui.debugHud.classList.toggle('visible', val);
-        $('btnToggleDebug').classList.toggle('active', val);
-        $('chkDebugHud').checked = val;
-      };
-      $('btnToggleDebug').addEventListener('click', () => setDebug(!state.debugHud));
-      $('chkDebugHud').addEventListener('change', (e) => setDebug(e.target.checked));
-
-      $('btnVanishNow').addEventListener('click', triggerVanish);
-      $('btnRestore').addEventListener('click', triggerRestore);
-      $('btnCapturePlate').addEventListener('click', startPlateCountdown);
-      $('btnCapturePlatePanel').addEventListener('click', startPlateCountdown);
+      document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active'); $('tab-' + btn.dataset.tab).classList.add('active');
+      }));
+      const toggleDrawer = () => $('btnToggleDrawer').classList.toggle('active', !ui.drawer.classList.toggle('collapsed'));
+      $('btnToggleDrawer').addEventListener('click', toggleDrawer); $('btnCloseDrawer').addEventListener('click', toggleDrawer);
+      const setDebug = (val) => { state.debugHud = val; ui.debugHud.classList.toggle('visible', val); $('btnToggleDebug').classList.toggle('active', val); $('chkDebugHud').checked = val; };
+      $('btnToggleDebug').addEventListener('click', () => setDebug(!state.debugHud)); $('chkDebugHud').addEventListener('change', (e) => setDebug(e.target.checked));
+      $('btnVanishNow').addEventListener('click', triggerVanish); $('btnRestore').addEventListener('click', triggerRestore);
+      $('btnCapturePlate').addEventListener('click', startPlateCountdown); $('btnCapturePlatePanel').addEventListener('click', startPlateCountdown);
       $('btnAutoEstimatePlate').addEventListener('click', autoEstimateCleanPlate);
-      $('btnRecord').addEventListener('click', toggleRecording);
-      $('btnRecordPanel').addEventListener('click', toggleRecording);
-      $('btnSnapshot').addEventListener('click', downloadSnapshot);
-      $('btnSnapshotPanel').addEventListener('click', downloadSnapshot);
-
-      const syncHelmet = (val) => {
-        state.helmetOverlay = val;
-        $('chkHelmetOverlay').checked = val;
-        $('btnToggleHelmetQuick').classList.toggle('active', val);
-      };
-      $('btnToggleHelmetQuick').addEventListener('click', () => syncHelmet(!state.helmetOverlay));
-      $('chkHelmetOverlay').addEventListener('change', (e) => syncHelmet(e.target.checked));
-
-      $('btnSourceDemo').addEventListener('click', () => {
-        stopCamera();
-        state.source = 'demo';
-        plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH);
-        updatePlatePreview();
-        syncSourceButtons();
-        toast('Switched to Demo Studio');
-      });
+      $('btnRecord').addEventListener('click', toggleRecording); $('btnRecordPanel').addEventListener('click', toggleRecording);
+      $('btnSnapshot').addEventListener('click', downloadSnapshot); $('btnSnapshotPanel').addEventListener('click', downloadSnapshot);
+      const syncHelmet = (val) => { state.helmetOverlay = val; $('chkHelmetOverlay').checked = val; $('btnToggleHelmetQuick').classList.toggle('active', val); };
+      $('btnToggleHelmetQuick').addEventListener('click', () => syncHelmet(!state.helmetOverlay)); $('chkHelmetOverlay').addEventListener('change', (e) => syncHelmet(e.target.checked));
+      $('btnSourceDemo').addEventListener('click', () => { stopCamera(); state.source = 'demo'; plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH); updatePlatePreview(); syncSourceButtons(); });
       $('btnSourceCamera').addEventListener('click', startCamera);
-      $('btnFlipCamera').addEventListener('click', () => {
-        state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
-        if (state.source === 'camera') startCamera();
-        else toast(`Next camera start will use ${state.facingMode} lens`);
-      });
-      $('btnMirror').addEventListener('click', () => {
-        state.mirror = !state.mirror;
-        $('btnMirror').textContent = `Mirror: ${state.mirror ? 'ON' : 'OFF'}`;
-        $('btnMirror').classList.toggle('active', state.mirror);
-      });
-
-      $('selTracker').addEventListener('change', (e) => {
-        state.trackerMode = e.target.value;
-        if (state.trackerMode === 'mediapipe') initMediaPipe();
-        else syncSourceButtons();
-      });
-
-      const bindRange = (id, valId, fmt, fn) => {
-        $(id).addEventListener('input', (e) => {
-          const v = parseFloat(e.target.value);
-          $(valId).textContent = fmt(v);
-          fn(v);
-        });
-      };
-      bindRange('rngDuration', 'valDuration', (v) => `${v.toFixed(1)}s`, (v) => (state.vanishDuration = v));
-      bindRange('rngIntensity', 'valIntensity', (v) => `${v.toFixed(1)}x`, (v) => (state.intensity = v));
-      bindRange('rngCountdown', 'valCountdown', (v) => `${v}s`, (v) => (state.countdownSec = v));
-      bindRange('rngThreshold', 'valThreshold', (v) => `${v}`, (v) => (state.threshold = v));
-      bindRange('rngFeather', 'valFeather', (v) => `${v}px`, (v) => (state.feather = v));
-      bindRange('rngMorph', 'valMorph', (v) => `${v}px`, (v) => (state.morph = v));
-      bindRange('rngSmooth', 'valSmooth', (v) => v.toFixed(2), (v) => (state.smooth = v));
-      bindRange('rngPropScale', 'valPropScale', (v) => `${v.toFixed(2)}x`, (v) => (state.propScale = v));
-      bindRange('rngBobAmp', 'valBobAmp', (v) => `${v.toFixed(1)}x`, (v) => (state.bobAmp = v));
-      bindRange('rngResScale', 'valResScale', (v) => `${v.toFixed(2)}x`, (v) => {
-        state.resScale = v;
-        resizeProcessingBuffers(v);
-      });
-      bindRange('rngFpsCap', 'valFpsCap', (v) => `${v}`, (v) => (state.fpsCap = v));
-
+      $('btnFlipCamera').addEventListener('click', () => { state.facingMode = state.facingMode === 'user' ? 'environment' : 'user'; if (state.source === 'camera') startCamera(); });
+      $('btnMirror').addEventListener('click', () => { state.mirror = !state.mirror; $('btnMirror').textContent = `Mirror: ${state.mirror ? 'ON' : 'OFF'}`; $('btnMirror').classList.toggle('active', state.mirror); });
+      $('selTracker').addEventListener('change', (e) => { state.trackerMode = e.target.value; if (state.trackerMode === 'mediapipe') initMediaPipe(); else syncSourceButtons(); });
+      const bindR = (id, vId, fmt, fn) => $(id).addEventListener('input', (e) => { const v = parseFloat(e.target.value); $(vId).textContent = fmt(v); fn(v); });
+      bindR('rngDuration', 'valDuration', (v) => `${v.toFixed(1)}s`, (v) => (state.vanishDuration = v));
+      bindR('rngIntensity', 'valIntensity', (v) => `${v.toFixed(1)}x`, (v) => (state.intensity = v));
+      bindR('rngCountdown', 'valCountdown', (v) => `${v}s`, (v) => (state.countdownSec = v));
+      bindR('rngThreshold', 'valThreshold', (v) => `${v}`, (v) => (state.threshold = v));
+      bindR('rngFeather', 'valFeather', (v) => `${v}px`, (v) => (state.feather = v));
+      bindR('rngMorph', 'valMorph', (v) => `${v}px`, (v) => (state.morph = v));
+      bindR('rngSmooth', 'valSmooth', (v) => v.toFixed(2), (v) => (state.smooth = v));
+      bindR('rngPropScale', 'valPropScale', (v) => `${v.toFixed(2)}x`, (v) => (state.propScale = v));
+      bindR('rngBobAmp', 'valBobAmp', (v) => `${v.toFixed(1)}x`, (v) => (state.bobAmp = v));
+      bindR('rngResScale', 'valResScale', (v) => `${v.toFixed(2)}x`, (v) => { state.resScale = v; resizeProcessingBuffers(v); });
+      bindR('rngFpsCap', 'valFpsCap', (v) => `${v}`, (v) => (state.fpsCap = v));
       $('chkHoldTrigger').addEventListener('change', (e) => (state.holdTrigger = e.target.checked));
-      $('chkHandGesture').addEventListener('change', (e) => {
-        state.handGestureTrigger = e.target.checked;
-        setGestureStatus(e.target.checked ? 'Ready' : 'Disabled');
-      });
+      $('chkHandGesture').addEventListener('change', (e) => { state.handGestureTrigger = e.target.checked; setGestureStatus(e.target.checked ? 'Ready' : 'Disabled'); });
       $('chkBlinkTrigger').addEventListener('change', (e) => (state.blinkTrigger = e.target.checked));
       $('chkAutoLoop').addEventListener('change', (e) => (state.autoLoop = e.target.checked));
       $('chkAutoInpaint').addEventListener('change', (e) => (state.autoInpaint = e.target.checked));
       $('chkOcclusion').addEventListener('change', (e) => (state.occlusion = e.target.checked));
       $('chkBloom').addEventListener('change', (e) => (state.bloom = e.target.checked));
-
-      $('selProp').addEventListener('change', (e) => {
-        state.propType = e.target.value;
-        if (e.target.value === 'helmet' || e.target.value === 'mask') syncHelmet(true);
-      });
+      $('selProp').addEventListener('change', (e) => { state.propType = e.target.value; if (e.target.value === 'helmet' || e.target.value === 'mask') syncHelmet(true); });
       $('btnLoadGltf').addEventListener('click', () => loadExternalGltf($('inpGltfUrl').value.trim()));
-
-      document.querySelectorAll('#qualityPills .seg-pill').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('#qualityPills .seg-pill').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          const q = btn.dataset.quality;
-          state.qualityPreset = q;
-          if (q !== 'auto') applyTier(q);
-          else toast('Auto-Graphics Governor enabled');
-        });
-      });
-
-      ui.stageWrap.addEventListener('pointerdown', (e) => {
-        if (e.target !== ui.out || !state.holdTrigger) return;
-        triggerVanish();
-      });
-      window.addEventListener('pointerup', () => {
-        if (state.holdTrigger && (state.vanishState === 'vanishing' || state.vanishState === 'vanished')) {
-          triggerRestore();
-        }
-      });
-
+      document.querySelectorAll('#qualityPills .seg-pill').forEach((btn) => btn.addEventListener('click', () => {
+        document.querySelectorAll('#qualityPills .seg-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active'); state.qualityPreset = btn.dataset.quality; if (btn.dataset.quality !== 'auto') applyTier(btn.dataset.quality);
+      }));
       window.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-        if (e.code === 'Space') {
-          e.preventDefault();
-          if (state.vanishState === 'vanished' || state.vanishState === 'vanishing') triggerRestore();
-          else triggerVanish();
-        } else if (e.key >= '1' && e.key <= '9') {
-          const m = MODES[parseInt(e.key, 10) - 1];
-          if (m) selectMode(m.id);
-        } else if (e.key.toLowerCase() === 'h') {
-          syncHelmet(!state.helmetOverlay);
-        } else if (e.key.toLowerCase() === 'd') {
-          setDebug(!state.debugHud);
-        } else if (e.key.toLowerCase() === 'c') {
-          startPlateCountdown();
-        }
+        if (e.code === 'Space') { e.preventDefault(); if (state.vanishState === 'vanished' || state.vanishState === 'vanishing') triggerRestore(); else triggerVanish(); }
+        else if (e.key >= '1' && e.key <= '9') { const m = MODES[parseInt(e.key, 10) - 1]; if (m) selectMode(m.id); }
+        else if (e.key.toLowerCase() === 'h') syncHelmet(!state.helmetOverlay);
+        else if (e.key.toLowerCase() === 'd') setDebug(!state.debugHud);
+        else if (e.key.toLowerCase() === 'c') startPlateCountdown();
       });
-
       window.addEventListener('resize', syncOutputCanvasSize);
     }
 
     function init() {
-      buildDemoRoom();
-      plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH);
-      updatePlatePreview();
-      syncOutputCanvasSize();
-      initThree();
-      probeRecCodec();
-
+      buildDemoRoom(); plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH); updatePlatePreview();
+      syncOutputCanvasSize(); initThree(); probeRecCodec();
       const savedMode = loadPref('mode', 'bats');
       if (MODES.some((m) => m.id === savedMode)) state.activeMode = savedMode;
       ui.vanishModeLabel.textContent = MODES.find((m) => m.id === state.activeMode)?.name || 'Bat Swarm Wipe';
-
-      updateGestureCues();
-      renderModeGrid();
-      wireEvents();
-      syncSourceButtons();
-      initEffectForMode(state.activeMode, 'vanish');
-
-      if (window.innerWidth <= 820) {
-        ui.drawer.classList.add('collapsed');
-        $('btnToggleDrawer').classList.remove('active');
-      }
-
+      updateGestureCues(); renderModeGrid(); wireEvents(); syncSourceButtons(); initEffectForMode(state.activeMode, 'vanish');
+      if (window.innerWidth <= 820) { ui.drawer.classList.add('collapsed'); $('btnToggleDrawer').classList.remove('active'); }
       startCamera();
-
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(tick);
     }
