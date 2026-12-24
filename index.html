@@ -834,6 +834,18 @@
             </div>
             <div class="toggle-row">
               <div>
+                <div class="toggle-label">Hand Gesture Trigger (Per Effect)</div>
+                <div class="toggle-sub">MediaPipe Hands + offline motion-wave fallback</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="chkHandGesture" checked /><span class="slider-pill"></span></label>
+            </div>
+            <div id="gestureCueBox" style="margin:6px 0 8px; padding:8px 10px; border-radius:8px; background:rgba(34,211,238,0.08); border:1px solid rgba(34,211,238,0.28); font-size:11px; color:#cffafe;">
+              <div><strong>Vanish:</strong> <span id="cueVanish">Swipe hand left/right</span></div>
+              <div><strong>Restore:</strong> <span id="cueRestore">Swipe back / open palm</span></div>
+              <div style="color:#94a3b8; margin-top:2px;">Status: <span id="cueStatus">Ready</span></div>
+            </div>
+            <div class="toggle-row">
+              <div>
                 <div class="toggle-label">Blink Trigger (MediaPipe)</div>
                 <div class="toggle-sub">Long blink fires vanish when FaceLandmarker runs</div>
               </div>
@@ -1020,15 +1032,15 @@
        ========================================================================= */
 
     const MODES = [
-      { id: 'bats',      key: '1', icon: '🦇', name: 'Bat Swarm Wipe',        desc: 'Flock carves user mask to clean plate' },
-      { id: 'dissolve',  key: '2', icon: '✨', name: 'Pixel Dissolve / Ash',  desc: 'Directional noise particle scatter' },
-      { id: 'portal',    key: '3', icon: '🌀', name: 'Portal / Rift Implosion', desc: 'Swirling aperture pulls subject inward' },
-      { id: 'glitch',    key: '4', icon: '📡', name: 'Thermal / Glitch Tear', desc: 'Scanline tear, RGB split & blocks' },
-      { id: 'ink',       key: '5', icon: '🖋️', name: 'Ink / Watercolor Bleed', desc: 'Organic expanding radial alpha bleed' },
-      { id: 'shatter',   key: '6', icon: '💎', name: 'Shockwave Glass Shatter', desc: 'Voronoi shards fall from impact' },
-      { id: 'shadow',    key: '7', icon: '👤', name: 'Shadow Detach',         desc: 'Silhouette peels off & slides away' },
-      { id: 'laser',     key: '8', icon: '🔦', name: 'Laser / Scanner Sweep', desc: 'Volumetric beam erases behind line' },
-      { id: 'decoy',     key: '9', icon: '🛸', name: 'Orbiting Decoy Ring',   desc: 'Decoys orbit & swap visibility' },
+      { id: 'bats',      key: '1', icon: '🦇', name: 'Bat Swarm Wipe',          desc: 'Flock carves & rebuilds user mask',      vGesture: 'Swipe hand left/right',   rGesture: 'Swipe back / open palm' },
+      { id: 'dissolve',  key: '2', icon: '✨', name: 'Pixel Dissolve / Ash',    desc: 'Directional noise particle scatter',     vGesture: 'Flick hand up / pinch',   rGesture: 'Spread palm / sweep down' },
+      { id: 'portal',    key: '3', icon: '🌀', name: 'Portal / Rift Implosion', desc: 'Swirling aperture pulls subject in/out', vGesture: 'Spin hand / index point', rGesture: 'Open palm push forward' },
+      { id: 'glitch',    key: '4', icon: '📡', name: 'Thermal / Glitch Tear',   desc: 'Scanline tear, RGB split & blocks',      vGesture: 'Quick shake / chop hand', rGesture: 'Hold steady open palm' },
+      { id: 'ink',       key: '5', icon: '🖋️', name: 'Ink / Watercolor Bleed',  desc: 'Organic expanding radial alpha bleed',   vGesture: 'Closed fist / push',      rGesture: 'Open palm retract' },
+      { id: 'shatter',   key: '6', icon: '💎', name: 'Shockwave Glass Shatter', desc: 'Voronoi shards drop & reassemble',       vGesture: 'Fast jab / palm strike',  rGesture: 'Raise palm upward' },
+      { id: 'shadow',    key: '7', icon: '👤', name: 'Shadow Detach',           desc: 'Silhouette peels off & merges back',     vGesture: 'Swipe hand right',        rGesture: 'Swipe hand left' },
+      { id: 'laser',     key: '8', icon: '🔦', name: 'Laser / Scanner Sweep',   desc: 'Volumetric beam erases & rescans',       vGesture: 'Sweep hand downward',     rGesture: 'Sweep hand upward' },
+      { id: 'decoy',     key: '9', icon: '🛸', name: 'Orbiting Decoy Ring',     desc: 'Decoys orbit, swap & converge',          vGesture: 'Wave hand high',          rGesture: 'Lower hand / fist' },
     ];
 
     const TIER_CONFIG = {
@@ -1049,6 +1061,9 @@
       intensity: 1.0,
       holdTrigger: false,
       blinkTrigger: false,
+      handGestureTrigger: true,
+      lastGestureTime: 0,
+      gestureHint: 'Ready',
       autoLoop: false,
       autoLoopTimer: 0,
 
@@ -1198,7 +1213,11 @@
     // MediaPipe handles
     let mpSegmenter = null;
     let mpFaceLandmarker = null;
+    let mpHandLandmarker = null;
     let mpLoading = false;
+    let prevHandPos = null;
+    let handVelHist = [];
+    let prevMotionFrame = null;
 
     // Three.js handles
     let threeState = {
@@ -1289,7 +1308,6 @@
       const g = demoRoomCtx;
       g.clearRect(0, 0, BASE_W, BASE_H);
 
-      // Ambient studio wall gradient
       const wall = g.createLinearGradient(0, 0, 0, BASE_H * 0.72);
       wall.addColorStop(0, '#0f172a');
       wall.addColorStop(0.55, '#1e293b');
@@ -1297,14 +1315,12 @@
       g.fillStyle = wall;
       g.fillRect(0, 0, BASE_W, BASE_H * 0.74);
 
-      // Floor perspective plane
       const floor = g.createLinearGradient(0, BASE_H * 0.72, 0, BASE_H);
       floor.addColorStop(0, '#0b101b');
       floor.addColorStop(1, '#05070c');
       g.fillStyle = floor;
       g.fillRect(0, BASE_H * 0.72, BASE_W, BASE_H * 0.28);
 
-      // Studio light panels & soft glow
       const glowL = g.createRadialGradient(220, 180, 10, 220, 180, 320);
       glowL.addColorStop(0, 'rgba(34,211,238,0.22)');
       glowL.addColorStop(1, 'rgba(34,211,238,0)');
@@ -1317,7 +1333,6 @@
       g.fillStyle = glowR;
       g.fillRect(720, 0, 560, 520);
 
-      // Back wall architectural panels
       g.strokeStyle = 'rgba(148,163,184,0.12)';
       g.lineWidth = 2;
       for (let x = 80; x < BASE_W; x += 160) {
@@ -1327,18 +1342,15 @@
         g.stroke();
       }
 
-      // Floating studio window frame
       g.fillStyle = '#091020';
       g.fillRect(100, 95, 250, 280);
       g.strokeStyle = 'rgba(56,189,248,0.32)';
       g.lineWidth = 3;
       g.strokeRect(100, 95, 250, 280);
-      // Distant skyline silhouettes inside window
       g.fillStyle = '#132038';
       const bars = [[116,280,36,95],[162,235,44,140],[214,265,38,110],[262,220,40,155],[308,290,28,85]];
       bars.forEach(([x,y,w,h]) => g.fillRect(x,y,w,h));
 
-      // Bookshelf / acoustic panel on right
       g.fillStyle = '#0b1323';
       g.fillRect(930, 110, 240, 310);
       g.strokeStyle = 'rgba(168,85,247,0.28)';
@@ -1347,13 +1359,11 @@
         g.fillStyle = 'rgba(148,163,184,0.15)';
         g.fillRect(944, 162 + r * 52, 212, 4);
       }
-      // Subtle accent lamp
       g.fillStyle = '#0e7490';
       g.beginPath();
       g.arc(1050, 150, 9, 0, Math.PI * 2);
       g.fill();
 
-      // Floor grid perspective
       g.strokeStyle = 'rgba(34,211,238,0.12)';
       g.lineWidth = 1;
       for (let i = -6; i <= 6; i++) {
@@ -1368,7 +1378,6 @@
         g.lineTo(BASE_W, y);
         g.stroke();
       }
-      // Horizon accent line
       g.strokeStyle = 'rgba(34,211,238,0.35)';
       g.lineWidth = 2;
       g.beginPath();
@@ -1378,10 +1387,7 @@
     }
 
     function drawDemoFrame(t) {
-      // Draw room background into workCtx
       workCtx.drawImage(demoRoomBg, 0, 0, procW, procH);
-
-      // Compute gentle natural motion for synthetic subject
       const cx = procW * (0.5 + Math.sin(t * 0.55) * 0.025);
       const bob = Math.sin(t * 2.0) * procH * 0.012;
       const headY = procH * 0.27 + bob;
@@ -1390,7 +1396,6 @@
       const pitch = Math.sin(t * 0.7) * 0.08;
       const roll = Math.sin(t * 0.65) * 0.06;
 
-      // Update tracked pose anchors for AR props & effects
       state.pose.headX = cx / procW;
       state.pose.headY = headY / procH;
       state.pose.headScale = (headR * 2) / procH;
@@ -1401,25 +1406,21 @@
       state.pose.roll = roll;
       state.pose.valid = true;
 
-      // Ground contact shadow
       workCtx.fillStyle = 'rgba(0,0,0,0.45)';
       workCtx.beginPath();
       workCtx.ellipse(cx, procH * 0.93, procW * 0.11, procH * 0.025, 0, 0, Math.PI * 2);
       workCtx.fill();
 
-      // Synthetic mask rendering helper
       const drawSubjectSilhouette = (ctx, isMask) => {
         ctx.save();
         ctx.translate(cx, bob);
 
-        // Legs
         ctx.fillStyle = isMask ? '#ffffff' : '#1f2937';
         ctx.beginPath();
         ctx.roundRect(-procH * 0.10, procH * 0.62, procH * 0.085, procH * 0.30, procH * 0.03);
         ctx.roundRect(procH * 0.015, procH * 0.62, procH * 0.085, procH * 0.30, procH * 0.03);
         ctx.fill();
 
-        // Arms (gentle idle sway)
         const armSwing = Math.sin(t * 1.4) * 0.11;
         ctx.save();
         ctx.translate(-procH * 0.145, procH * 0.40);
@@ -1447,7 +1448,6 @@
         ctx.fill();
         ctx.restore();
 
-        // Torso jacket
         if (!isMask) {
           const tg = ctx.createLinearGradient(-procH * 0.15, procH * 0.36, procH * 0.15, procH * 0.68);
           tg.addColorStop(0, '#38bdf8');
@@ -1461,7 +1461,6 @@
         ctx.roundRect(-procH * 0.14, procH * 0.36, procH * 0.28, procH * 0.30, procH * 0.06);
         ctx.fill();
 
-        // Jacket chest highlight
         if (!isMask) {
           ctx.strokeStyle = 'rgba(224,242,254,0.45)';
           ctx.lineWidth = Math.max(2, procH * 0.006);
@@ -1476,11 +1475,9 @@
           ctx.fill();
         }
 
-        // Neck
         ctx.fillStyle = isMask ? '#ffffff' : '#d6ab8b';
         ctx.fillRect(-procH * 0.035, procH * 0.33, procH * 0.07, procH * 0.055);
 
-        // Head
         ctx.save();
         ctx.translate(0, procH * 0.27);
         ctx.rotate(roll);
@@ -1490,13 +1487,11 @@
         ctx.fill();
 
         if (!isMask) {
-          // Hair cap
           ctx.fillStyle = '#0f172a';
           ctx.beginPath();
           ctx.ellipse(yaw * 8, -headR * 0.34, headR * 0.88, headR * 0.66, 0, Math.PI, Math.PI * 2);
           ctx.fill();
 
-          // Eyes with occasional blink
           const isBlink = Math.sin(t * 1.1) > 0.985;
           const eyeOffX = yaw * headR * 0.45;
           const eyeY = -headR * 0.06 + pitch * headR * 0.4;
@@ -1516,7 +1511,6 @@
             ctx.fill();
           }
 
-          // Subtle smile
           ctx.strokeStyle = '#9a6045';
           ctx.lineWidth = Math.max(2, headR * 0.06);
           ctx.beginPath();
@@ -1528,8 +1522,6 @@
       };
 
       drawSubjectSilhouette(workCtx, false);
-
-      // Fill raw mask directly for demo mode (clean edge refinement still runs!)
       maskRawCtx.clearRect(0, 0, procW, procH);
       drawSubjectSilhouette(maskRawCtx, true);
     }
@@ -1585,7 +1577,6 @@
         plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH);
         toast('Estimated clean room plate from scene model');
       } else {
-        // Blend edge-dilated background pixels where mask is low
         const wData = workCtx.getImageData(0, 0, procW, procH);
         const pData = plateCtx.getImageData(0, 0, procW, procH);
         const mData = maskSmoothCtx.getImageData(0, 0, procW, procH).data;
@@ -1653,7 +1644,7 @@
       ui.chipTracker.innerHTML = 'TRACK <strong>LOADING...</strong>';
       try {
         const visionMod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
-        const { FilesetResolver, ImageSegmenter, FaceLandmarker } = visionMod;
+        const { FilesetResolver, ImageSegmenter, FaceLandmarker, HandLandmarker } = visionMod;
         const fileset = await FilesetResolver.forVisionTasks(
           'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
         );
@@ -1676,11 +1667,24 @@
           outputFacialTransformationMatrixes: true,
           numFaces: 1,
         });
+        try {
+          mpHandLandmarker = await HandLandmarker.createFromOptions(fileset, {
+            baseOptions: {
+              modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+              delegate: 'GPU',
+            },
+            runningMode: 'VIDEO',
+            numHands: 2,
+          });
+        } catch {
+          mpHandLandmarker = null;
+        }
         ui.chipTracker.innerHTML = 'TRACK <strong>MEDIAPIPE</strong>';
-        toast('MediaPipe Vision segmentation & face tracking active');
+        toast('MediaPipe Vision segmentation, face & hand gestures active');
       } catch (err) {
         mpSegmenter = null;
         mpFaceLandmarker = null;
+        mpHandLandmarker = null;
         state.trackerMode = 'offline';
         $('selTracker').value = 'offline';
         ui.chipTracker.innerHTML = 'TRACK <strong>OFFLINE</strong>';
@@ -1691,7 +1695,7 @@
     }
 
     /* =========================================================================
-       Segmentation & Edge-Refinement Pass (Offline + MediaPipe + Morphology + EMA)
+       Segmentation, Hand Gestures & Edge-Refinement Pass
        ========================================================================= */
     function runOfflineSegmentation() {
       const wData = workCtx.getImageData(0, 0, procW, procH).data;
@@ -1712,7 +1716,6 @@
           const dg = wData[idx + 1] - pData[idx + 1];
           const db = wData[idx + 2] - pData[idx + 2];
 
-          // Perceptual luminance/chrominance weighted difference
           const dist = Math.sqrt(dr * dr * 0.299 + dg * dg * 0.587 + db * db * 0.114);
           let a = 0;
           if (dist > thresh + softness) a = 1;
@@ -1728,11 +1731,6 @@
             sumY += y;
             weightSum++;
             if (y < minY) minY = y;
-          }
-
-          // Slow adaptive clean-plate inpainting for static background pixels
-          if (state.autoInpaint && a < 0.08 && (i % 19 === 0)) {
-            // Very gentle drift correction without erasing stationary user
           }
         }
       }
@@ -1821,13 +1819,154 @@
       }
     }
 
+    function setGestureStatus(text) {
+      state.gestureHint = text;
+      const el = $('cueStatus');
+      if (el) el.textContent = text;
+    }
+
+    function updateGestureCues() {
+      const m = MODES.find((x) => x.id === state.activeMode);
+      if (!m) return;
+      const cv = $('cueVanish');
+      const cr = $('cueRestore');
+      if (cv) cv.textContent = m.vGesture;
+      if (cr) cr.textContent = m.rGesture;
+    }
+
+    function fireGesture(action, label) {
+      const now = performance.now();
+      if (now - state.lastGestureTime < 1150) return;
+      state.lastGestureTime = now;
+      if (action === 'vanish' && (state.vanishState === 'idle' || state.vanishState === 'restoring')) {
+        setGestureStatus(`Vanish (${label})`);
+        toast(`Gesture: ${label} → Vanish`);
+        triggerVanish();
+      } else if (action === 'restore' && (state.vanishState === 'vanished' || state.vanishState === 'vanishing')) {
+        setGestureStatus(`Restore (${label})`);
+        toast(`Gesture: ${label} → Restore`);
+        triggerRestore();
+      }
+    }
+
+    function isHandOpen(lm) {
+      const w = lm[0];
+      const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      let openCount = 0;
+      [[8,6],[12,10],[16,14],[20,18]].forEach(([tip, pip]) => {
+        if (d(lm[tip], w) > d(lm[pip], w) * 1.12) openCount++;
+      });
+      return openCount;
+    }
+
+    function evaluateHandGesture(nowMs) {
+      if (!state.handGestureTrigger || state.source === 'demo') return;
+
+      if (mpHandLandmarker && ui.video.readyState >= 2) {
+        try {
+          const res = mpHandLandmarker.detectForVideo(ui.video, nowMs);
+          if (res.landmarks && res.landmarks.length > 0) {
+            const lm = res.landmarks[0];
+            const wrist = lm[0];
+            const idxTip = lm[8];
+            const thumbTip = lm[4];
+            const px = state.mirror ? 1 - wrist.x : wrist.x;
+            const py = wrist.y;
+            const openFingers = isHandOpen(lm);
+            const pinchDist = Math.hypot(idxTip.x - thumbTip.x, idxTip.y - thumbTip.y);
+
+            let vx = 0, vy = 0;
+            if (prevHandPos) {
+              const dt = Math.max(0.016, (nowMs - prevHandPos.t) / 1000);
+              vx = (px - prevHandPos.x) / dt;
+              vy = (py - prevHandPos.y) / dt;
+            }
+            prevHandPos = { x: px, y: py, t: nowMs };
+            const speed = Math.hypot(vx, vy);
+            const mode = state.activeMode;
+
+            if (mode === 'bats') {
+              if (Math.abs(vx) > 1.25) {
+                if (state.vanishState === 'idle') fireGesture('vanish', 'Swipe');
+                else if (state.vanishState === 'vanished') fireGesture('restore', 'Swipe Back');
+              } else if (openFingers >= 4 && speed < 0.35 && state.vanishState === 'vanished') {
+                fireGesture('restore', 'Open Palm');
+              }
+            } else if (mode === 'dissolve') {
+              if (vy < -1.15 || pinchDist < 0.045) fireGesture('vanish', pinchDist < 0.045 ? 'Pinch' : 'Flick Up');
+              else if (openFingers >= 4 && (vy > 0.7 || speed < 0.25)) fireGesture('restore', 'Spread Palm');
+            } else if (mode === 'portal') {
+              handVelHist.push({ vx, vy, t: nowMs });
+              handVelHist = handVelHist.filter((h) => nowMs - h.t < 450);
+              if (handVelHist.length > 6 && speed > 0.9) fireGesture('vanish', 'Hand Spin');
+              else if (openFingers >= 4 && speed < 0.35 && state.vanishState === 'vanished') fireGesture('restore', 'Open Palm');
+            } else if (mode === 'glitch') {
+              if (speed > 1.65) fireGesture('vanish', 'Hand Shake');
+              else if (openFingers >= 4 && speed < 0.22 && state.vanishState === 'vanished') fireGesture('restore', 'Steady Palm');
+            } else if (mode === 'ink') {
+              if (openFingers <= 1) fireGesture('vanish', 'Closed Fist');
+              else if (openFingers >= 4) fireGesture('restore', 'Open Palm');
+            } else if (mode === 'shatter') {
+              if (speed > 1.55) fireGesture('vanish', 'Quick Strike');
+              else if (vy < -0.95 && openFingers >= 3 && state.vanishState === 'vanished') fireGesture('restore', 'Lift Up');
+            } else if (mode === 'shadow') {
+              if (vx > 1.05) fireGesture('vanish', 'Swipe Right');
+              else if (vx < -1.05) fireGesture('restore', 'Swipe Left');
+            } else if (mode === 'laser') {
+              if (vy > 0.95) fireGesture('vanish', 'Sweep Down');
+              else if (vy < -0.95) fireGesture('restore', 'Sweep Up');
+            } else if (mode === 'decoy') {
+              if (py < 0.34 && openFingers >= 3) fireGesture('vanish', 'High Wave');
+              else if (py > 0.65 || openFingers <= 1) fireGesture('restore', 'Lower Hand');
+            }
+            return;
+          }
+        } catch {}
+      }
+
+      // Offline Motion-Wave Fallback
+      const step = 12;
+      const d = workCtx.getImageData(0, 0, procW, procH).data;
+      if (!prevMotionFrame || prevMotionFrame.length !== Math.ceil(procW / step) * Math.ceil(procH / step)) {
+        prevMotionFrame = new Uint8Array(Math.ceil(procW / step) * Math.ceil(procH / step));
+        return;
+      }
+      let motionX = 0, motionY = 0, motionCount = 0, k = 0;
+      for (let y = 0; y < procH; y += step) {
+        for (let x = 0; x < procW; x += step) {
+          const idx = (y * procW + x) * 4;
+          const lum = (d[idx] + d[idx + 1] + d[idx + 2]) / 3;
+          if (Math.abs(lum - prevMotionFrame[k]) > 38) {
+            motionX += x / procW;
+            motionY += y / procH;
+            motionCount++;
+          }
+          prevMotionFrame[k++] = lum;
+        }
+      }
+      const ratio = motionCount / Math.max(1, k);
+      if (ratio > 0.14 && ratio < 0.65) {
+        const mx = motionX / motionCount;
+        const my = motionY / motionCount;
+        if (prevHandPos) {
+          const dt = Math.max(0.03, (nowMs - prevHandPos.t) / 1000);
+          const vx = (mx - prevHandPos.x) / dt;
+          const vy = (my - prevHandPos.y) / dt;
+          if (Math.hypot(vx, vy) > 1.3 || ratio > 0.28) {
+            if (state.vanishState === 'idle') fireGesture('vanish', 'Motion Wave');
+            else if (state.vanishState === 'vanished') fireGesture('restore', 'Motion Wave');
+          }
+        }
+        prevHandPos = { x: mx, y: my, t: nowMs };
+      }
+    }
+
     function refineMask() {
       const rawImg = maskRawCtx.getImageData(0, 0, procW, procH);
       const raw = rawImg.data;
       const len = procW * procH;
       const alphaSmooth = state.smooth;
 
-      // Temporal EMA smoothing to reduce flicker
       for (let i = 0; i < len; i++) {
         const curr = raw[i * 4 + 3] / 255;
         const blended = prevAlpha[i] * alphaSmooth + curr * (1 - alphaSmooth);
@@ -1835,7 +1974,6 @@
         morphTemp[i] = Math.round(blended * 255);
       }
 
-      // Fast morphological dilation / erosion (separable-like 1px passes)
       const passes = Math.abs(state.morph);
       const isDilate = state.morph > 0;
       if (passes > 0 && state.activeTier !== 'low') {
@@ -1910,7 +2048,6 @@
         const anchorGroup = new THREE.Group();
         scene.add(anchorGroup);
 
-        // 1. Cyber Visor Helmet
         const helmet = new THREE.Group();
         const shellMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.78, roughness: 0.25 });
         const trimMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.8, roughness: 0.2, emissive: 0x0ea5e9, emissiveIntensity: 0.55 });
@@ -1936,7 +2073,6 @@
         helmet.add(crest);
         anchorGroup.add(helmet);
 
-        // 2. Kitsune / Oni AR Mask
         const mask = new THREE.Group();
         const maskMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.2, roughness: 0.35 });
         const hornMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xbe123c, emissiveIntensity: 0.5, roughness: 0.28 });
@@ -1966,7 +2102,6 @@
         mask.add(eyeR);
         anchorGroup.add(mask);
 
-        // 3. Orbiting Tactical Drones
         const drones = new THREE.Group();
         const droneMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.2 });
         const coreMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
@@ -1981,7 +2116,6 @@
         }
         anchorGroup.add(drones);
 
-        // 4. 3D Winged Bat Halo
         const batHalo = new THREE.Group();
         const batMat = new THREE.MeshStandardMaterial({ color: 0x090b10, roughness: 0.5, metalness: 0.3 });
         const batEyeMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
@@ -2067,7 +2201,6 @@
         return;
       }
 
-      // Project normalized pose to 3D world coords
       const worldX = (state.pose.headX - 0.5) * 6.5;
       const worldY = (0.5 - state.pose.headY) * 3.8 + Math.sin(t * 2.8) * 0.08 * state.bobAmp;
       anchorGroup.position.set(worldX, worldY, 0);
@@ -2108,9 +2241,9 @@
     }
 
     /* =========================================================================
-       10 Vanish & AR Effect Initializers & Renderers
+       10 Vanish & AR Effect Initializers & Renderers (Reversible!)
        ========================================================================= */
-    function initEffectForMode(mode) {
+    function initEffectForMode(mode, direction = 'vanish') {
       revealMaskCtx.clearRect(0, 0, procW, procH);
       particles = [];
       bats = [];
@@ -2122,7 +2255,11 @@
       const batCount = Math.max(10, Math.round(32 * TIER_CONFIG[state.activeTier].batMult * state.intensity));
 
       if (mode === 'bats') {
-        const fromLeft = Math.random() > 0.35;
+        if (direction === 'restore') {
+          revealMaskCtx.fillStyle = '#ffffff';
+          revealMaskCtx.fillRect(0, 0, procW, procH);
+        }
+        const fromLeft = direction === 'restore' ? false : (Math.random() > 0.35);
         for (let i = 0; i < batCount; i++) {
           const yNorm = 0.08 + Math.random() * 0.84;
           bats.push({
@@ -2225,11 +2362,9 @@
 
       ctx.beginPath();
       ctx.moveTo(0, -size * 0.15);
-      // Left wing
       ctx.quadraticCurveTo(-size * 0.65, -size * 0.6 + wingY, -size * 1.2, wingY * 0.5);
       ctx.quadraticCurveTo(-size * 0.72, size * 0.25 + wingY * 0.3, -size * 0.45, size * 0.18);
       ctx.quadraticCurveTo(-size * 0.25, size * 0.45, 0, size * 0.25);
-      // Right wing
       ctx.quadraticCurveTo(size * 0.25, size * 0.45, size * 0.45, size * 0.18);
       ctx.quadraticCurveTo(size * 0.72, size * 0.25 + wingY * 0.3, size * 1.2, wingY * 0.5);
       ctx.quadraticCurveTo(size * 0.65, -size * 0.6 + wingY, 0, -size * 0.15);
@@ -2237,7 +2372,6 @@
       ctx.fill();
       if (state.bloom) ctx.stroke();
 
-      // Glowing crimson eyes
       ctx.fillStyle = '#f43f5e';
       ctx.beginPath();
       ctx.arc(-size * 0.11, -size * 0.04, Math.max(1.5, size * 0.07), 0, Math.PI * 2);
@@ -2251,7 +2385,6 @@
       const fxStart = performance.now();
       fxCtx.clearRect(0, 0, BASE_W, BASE_H);
 
-      // 0. If waiting for live camera stream, show a crisp prompt instead of the virtual character
       if (state.source === 'camera' && ui.video.readyState < 2) {
         outCtx.fillStyle = '#070c16';
         outCtx.fillRect(0, 0, BASE_W, BASE_H);
@@ -2266,10 +2399,8 @@
         return;
       }
 
-      // 1. Always render clean background plate to output canvas first
       outCtx.drawImage(plateCanvas, 0, 0, BASE_W, BASE_H);
 
-      // 2. Prepare masked subject layer at proc resolution
       subjectLayerCtx.clearRect(0, 0, procW, procH);
       subjectLayerCtx.globalCompositeOperation = 'source-over';
       subjectLayerCtx.drawImage(workCanvas, 0, 0, procW, procH);
@@ -2280,11 +2411,9 @@
       const p = state.vanishProgress;
       const mode = state.activeMode;
 
-      // 3. Apply Selected Vanish Mode Compositing
       if (p <= 0.001) {
         outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H);
       } else if (mode === 'bats') {
-        // Each bat stamps an erasing circle into revealMaskCanvas
         if (state.vanishState === 'vanishing') {
           revealMaskCtx.fillStyle = '#ffffff';
           const sx = procW / BASE_W;
@@ -2298,21 +2427,34 @@
             revealMaskCtx.fill();
             drawBatShape(fxCtx, b.x, b.y, b.size, b.wingPhase, 0.96);
           });
-          // Guarantee complete wipe near 100%
           if (p > 0.86) {
             revealMaskCtx.globalAlpha = (p - 0.86) / 0.14;
             revealMaskCtx.fillRect(0, 0, procW, procH);
             revealMaskCtx.globalAlpha = 1;
           }
         } else if (state.vanishState === 'restoring') {
-          revealMaskCtx.clearRect(0, 0, procW, procH);
-          outCtx.save();
-          outCtx.globalAlpha = 1 - p;
-          outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H);
-          outCtx.restore();
+          revealMaskCtx.globalCompositeOperation = 'destination-out';
+          revealMaskCtx.fillStyle = '#ffffff';
+          const sx = procW / BASE_W;
+          const sy = procH / BASE_H;
+          bats.forEach((b) => {
+            b.x += b.vx * dt;
+            b.y += (b.vy + Math.sin(t * b.wobbleFreq + b.wingPhase) * b.wobbleAmp) * dt;
+            b.wingPhase += b.flapSpeed * dt;
+            revealMaskCtx.beginPath();
+            revealMaskCtx.arc(b.x * sx, b.y * sy, b.trailR * sx * 1.55, 0, Math.PI * 2);
+            revealMaskCtx.fill();
+            drawBatShape(fxCtx, b.x, b.y, b.size, b.wingPhase, 0.96);
+          });
+          if (p < 0.14) {
+            revealMaskCtx.globalAlpha = 1 - (p / 0.14);
+            revealMaskCtx.fillRect(0, 0, procW, procH);
+            revealMaskCtx.globalAlpha = 1;
+          }
+          revealMaskCtx.globalCompositeOperation = 'source-over';
         }
 
-        if (state.vanishState !== 'restoring' && p < 0.999) {
+        if (p < 0.999) {
           subjectLayerCtx.globalCompositeOperation = 'destination-out';
           subjectLayerCtx.drawImage(revealMaskCanvas, 0, 0, procW, procH);
           subjectLayerCtx.globalCompositeOperation = 'source-over';
@@ -2346,7 +2488,6 @@
         const scale = Math.max(0.01, 1 - p);
         const angle = p * Math.PI * 3.8;
 
-        // Glowing swirling rift behind subject
         const riftR = Math.sin(p * Math.PI) * 240;
         if (riftR > 4) {
           fxCtx.save();
@@ -2383,14 +2524,13 @@
         const tear = p * 95 * state.intensity;
         outCtx.save();
         for (let i = 0; i < slices; i++) {
-          if (Math.random() < p * 0.72) continue; // Random block drop
+          if (Math.random() < p * 0.72) continue;
           const dx = (Math.random() - 0.5) * tear * 2;
           const sy = (i / slices) * procH;
           const sh = procH / slices;
           outCtx.globalAlpha = Math.max(0.05, 1 - p * 0.92);
           outCtx.drawImage(subjectLayerCanvas, 0, sy, procW, sh, dx, i * sliceH, BASE_W, sliceH + 1);
         }
-        // Chromatic scanline highlight
         fxCtx.save();
         fxCtx.globalCompositeOperation = 'screen';
         for (let i = 0; i < 6; i++) {
@@ -2412,7 +2552,6 @@
             revealMaskCtx.arc(b.x * sx, b.y * sy, r * sx, 0, Math.PI * 2);
             revealMaskCtx.fill();
 
-            // Soft ink ring overlay
             fxCtx.save();
             fxCtx.strokeStyle = `rgba(30, 27, 75, ${Math.max(0, 0.55 - local * 0.5)})`;
             fxCtx.lineWidth = 10;
@@ -2454,7 +2593,6 @@
         });
       } else if (mode === 'shadow') {
         const shiftX = p * BASE_W * 0.65;
-        // Detached dark shadow silhouette
         outCtx.save();
         outCtx.globalAlpha = Math.max(0, 0.88 - p * 0.55);
         outCtx.filter = 'brightness(0) contrast(1.4)';
@@ -2462,7 +2600,6 @@
         outCtx.filter = 'none';
         outCtx.restore();
 
-        // Main subject fades cleanly behind
         outCtx.save();
         outCtx.globalAlpha = Math.max(0, 1 - p * 1.45);
         outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H);
@@ -2470,11 +2607,9 @@
       } else if (mode === 'laser') {
         const scanY = p * BASE_H;
         const srcY = p * procH;
-        // Reveal remaining lower portion
         if (srcY < procH) {
           outCtx.drawImage(subjectLayerCanvas, 0, srcY, procW, procH - srcY, 0, scanY, BASE_W, BASE_H - scanY);
         }
-        // Volumetric glowing laser beam
         fxCtx.save();
         const lg = fxCtx.createLinearGradient(0, scanY - 34, 0, scanY + 34);
         lg.addColorStop(0, 'rgba(34,211,238,0)');
@@ -2488,7 +2623,6 @@
       } else if (mode === 'decoy') {
         const cx = state.pose.chestX * BASE_W;
         const cy = state.pose.chestY * BASE_H;
-        // Subject blinks out faster on alternating passes
         const strobe = Math.sin(p * Math.PI * 10) > 0 ? 1 : 0.25;
         outCtx.save();
         outCtx.globalAlpha = Math.max(0, (1 - p) * strobe);
@@ -2514,7 +2648,6 @@
         });
       }
 
-      // 4. Composite Three.js 3D AR Overlay (with optional subject occlusion)
       renderThreeOverlay(t);
       if (threeState.ready) {
         if (state.occlusion && p < 0.8 && (state.propType === 'drones' || state.propType === 'bats')) {
@@ -2527,9 +2660,7 @@
         }
       }
 
-      // 5. Composite 2D FX layer on top
       outCtx.drawImage(fxCanvas, 0, 0, BASE_W, BASE_H);
-
       state.fxMs = performance.now() - fxStart;
     }
 
@@ -2565,13 +2696,11 @@
         }
       }
 
-      // Update status chips
       const fpsInt = Math.round(state.fps);
       ui.chipFps.innerHTML = `FPS <strong>${fpsInt}</strong>`;
       ui.chipFps.className = fpsInt >= 45 ? 'chip ok' : fpsInt >= 24 ? 'chip warn' : 'chip danger';
       ui.chipTier.innerHTML = `TIER <strong>${state.activeTier.toUpperCase()}</strong>`;
 
-      // Update Vanish progress pill
       if (state.vanishProgress > 0.01 && state.vanishProgress < 0.999) {
         ui.vanishPill.classList.add('visible');
         ui.vanishFill.style.width = `${Math.round(state.vanishProgress * 100)}%`;
@@ -2581,7 +2710,6 @@
       }
       ui.activeModeState.textContent = state.vanishState.toUpperCase();
 
-      // Update Debug HUD
       if (state.debugHud) {
         ui.dbgFps.textContent = state.fps.toFixed(1);
         ui.dbgBudget.textContent = `${(1000 / state.fpsCap).toFixed(1)}ms`;
@@ -2633,14 +2761,19 @@
        State Triggers (Vanish / Restore / Export / Recording)
        ========================================================================= */
     function triggerVanish() {
-      initEffectForMode(state.activeMode);
+      initEffectForMode(state.activeMode, 'vanish');
       state.vanishState = 'vanishing';
       state.vanishProgress = 0.005;
     }
 
     function triggerRestore() {
+      if (state.vanishProgress <= 0.005 && state.vanishState === 'idle') {
+        toast('Already fully visible — trigger Vanish first');
+        return;
+      }
+      initEffectForMode(state.activeMode, 'restore');
       state.vanishState = 'restoring';
-      revealMaskCtx.clearRect(0, 0, procW, procH);
+      if (state.vanishProgress <= 0.02) state.vanishProgress = 1.0;
     }
 
     function probeRecCodec() {
@@ -2730,7 +2863,6 @@
       state.lastFrameTime = now;
       state.elapsed += dt;
 
-      // Advance vanish state machine
       if (state.vanishState === 'vanishing') {
         state.vanishProgress += dt / state.vanishDuration;
         if (state.vanishProgress >= 1) {
@@ -2751,7 +2883,6 @@
         if (state.vanishState === 'vanished' && state.autoLoopTimer > 1.3) triggerRestore();
       }
 
-      // Draw input frame & segment
       const segStart = performance.now();
       if (state.source === 'demo') {
         drawDemoFrame(state.elapsed);
@@ -2771,9 +2902,9 @@
         }
       }
       refineMask();
+      evaluateHandGesture(now);
       state.segMs = performance.now() - segStart;
 
-      // Composite + FX + 3D
       compositeAndRenderEffects(dt, state.elapsed);
       updateGovernorAndHud(dt);
     }
@@ -2805,6 +2936,7 @@
       if (!m) return;
       state.activeMode = id;
       ui.vanishModeLabel.textContent = m.name;
+      updateGestureCues();
       renderModeGrid();
       savePref('mode', id);
       if (state.vanishState === 'vanishing' || state.vanishState === 'vanished') {
@@ -2821,7 +2953,6 @@
     }
 
     function wireEvents() {
-      // Tabs
       document.querySelectorAll('.tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
@@ -2831,7 +2962,6 @@
         });
       });
 
-      // Drawer toggle
       const toggleDrawer = () => {
         const collapsed = ui.drawer.classList.toggle('collapsed');
         $('btnToggleDrawer').classList.toggle('active', !collapsed);
@@ -2839,7 +2969,6 @@
       $('btnToggleDrawer').addEventListener('click', toggleDrawer);
       $('btnCloseDrawer').addEventListener('click', toggleDrawer);
 
-      // Debug HUD
       const setDebug = (val) => {
         state.debugHud = val;
         ui.debugHud.classList.toggle('visible', val);
@@ -2849,7 +2978,6 @@
       $('btnToggleDebug').addEventListener('click', () => setDebug(!state.debugHud));
       $('chkDebugHud').addEventListener('change', (e) => setDebug(e.target.checked));
 
-      // Action Dock
       $('btnVanishNow').addEventListener('click', triggerVanish);
       $('btnRestore').addEventListener('click', triggerRestore);
       $('btnCapturePlate').addEventListener('click', startPlateCountdown);
@@ -2860,7 +2988,6 @@
       $('btnSnapshot').addEventListener('click', downloadSnapshot);
       $('btnSnapshotPanel').addEventListener('click', downloadSnapshot);
 
-      // Quick Helmet AR toggle (Mode 10)
       const syncHelmet = (val) => {
         state.helmetOverlay = val;
         $('chkHelmetOverlay').checked = val;
@@ -2869,7 +2996,6 @@
       $('btnToggleHelmetQuick').addEventListener('click', () => syncHelmet(!state.helmetOverlay));
       $('chkHelmetOverlay').addEventListener('change', (e) => syncHelmet(e.target.checked));
 
-      // Source Controls
       $('btnSourceDemo').addEventListener('click', () => {
         stopCamera();
         state.source = 'demo';
@@ -2890,14 +3016,12 @@
         $('btnMirror').classList.toggle('active', state.mirror);
       });
 
-      // Tracker selector
       $('selTracker').addEventListener('change', (e) => {
         state.trackerMode = e.target.value;
         if (state.trackerMode === 'mediapipe') initMediaPipe();
         else syncSourceButtons();
       });
 
-      // Sliders
       const bindRange = (id, valId, fmt, fn) => {
         $(id).addEventListener('input', (e) => {
           const v = parseFloat(e.target.value);
@@ -2920,22 +3044,23 @@
       });
       bindRange('rngFpsCap', 'valFpsCap', (v) => `${v}`, (v) => (state.fpsCap = v));
 
-      // Toggles
       $('chkHoldTrigger').addEventListener('change', (e) => (state.holdTrigger = e.target.checked));
+      $('chkHandGesture').addEventListener('change', (e) => {
+        state.handGestureTrigger = e.target.checked;
+        setGestureStatus(e.target.checked ? 'Ready' : 'Disabled');
+      });
       $('chkBlinkTrigger').addEventListener('change', (e) => (state.blinkTrigger = e.target.checked));
       $('chkAutoLoop').addEventListener('change', (e) => (state.autoLoop = e.target.checked));
       $('chkAutoInpaint').addEventListener('change', (e) => (state.autoInpaint = e.target.checked));
       $('chkOcclusion').addEventListener('change', (e) => (state.occlusion = e.target.checked));
       $('chkBloom').addEventListener('change', (e) => (state.bloom = e.target.checked));
 
-      // 3D Props
       $('selProp').addEventListener('change', (e) => {
         state.propType = e.target.value;
         if (e.target.value === 'helmet' || e.target.value === 'mask') syncHelmet(true);
       });
       $('btnLoadGltf').addEventListener('click', () => loadExternalGltf($('inpGltfUrl').value.trim()));
 
-      // Quality pills
       document.querySelectorAll('#qualityPills .seg-pill').forEach((btn) => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('#qualityPills .seg-pill').forEach((b) => b.classList.remove('active'));
@@ -2947,7 +3072,6 @@
         });
       });
 
-      // Hold-to-vanish pointer gesture on canvas
       ui.stageWrap.addEventListener('pointerdown', (e) => {
         if (e.target !== ui.out || !state.holdTrigger) return;
         triggerVanish();
@@ -2958,7 +3082,6 @@
         }
       });
 
-      // Keyboard Shortcuts
       window.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
         if (e.code === 'Space') {
@@ -2980,9 +3103,6 @@
       window.addEventListener('resize', syncOutputCanvasSize);
     }
 
-    /* =========================================================================
-       Bootstrap
-       ========================================================================= */
     function init() {
       buildDemoRoom();
       plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH);
@@ -2995,18 +3115,17 @@
       if (MODES.some((m) => m.id === savedMode)) state.activeMode = savedMode;
       ui.vanishModeLabel.textContent = MODES.find((m) => m.id === state.activeMode)?.name || 'Bat Swarm Wipe';
 
+      updateGestureCues();
       renderModeGrid();
       wireEvents();
       syncSourceButtons();
-      initEffectForMode(state.activeMode);
+      initEffectForMode(state.activeMode, 'vanish');
 
-      // Start with compact collapsed drawer on narrow portrait mobile screens
       if (window.innerWidth <= 820) {
         ui.drawer.classList.add('collapsed');
         $('btnToggleDrawer').classList.remove('active');
       }
 
-      // Immediately request the user's real webcam/front camera on launch
       startCamera();
 
       if (rafId) cancelAnimationFrame(rafId);
