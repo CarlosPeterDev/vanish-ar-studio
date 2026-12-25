@@ -497,26 +497,45 @@ function startPlateCountdown() {
  }, 1000);
 }
 function autoEstimateCleanPlate() {
-if (state.source !== 'demo' && ui.video.readyState < 2) { toast('Camera is not ready yet — wait for the live preview, then try Auto-Estimate.', 'warn'); return; }
-if (state.source === 'demo') { plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH); toast('Estimated clean room plate from scene model'); }
-else {
-const wData = workCtx.getImageData(0, 0, procW, procH);
-const pData = plateCtx.getImageData(0, 0, procW, procH);
-const mData = maskSmoothCtx.getImageData(0, 0, procW, procH).data;
-for (let i = 0; i < procW * procH; i++) {
-const idx = i * 4;
-if (mData[idx + 3] / 255 < 0.25) {
-pData.data[idx] = pData.data[idx] * 0.55 + wData.data[idx] * 0.45;
-pData.data[idx + 1] = pData.data[idx + 1] * 0.55 + wData.data[idx + 1] * 0.45;
-pData.data[idx + 2] = pData.data[idx + 2] * 0.55 + wData.data[idx + 2] * 0.45;
-pData.data[idx + 3] = 255;
-}
-}
-plateCtx.putImageData(pData, 0, 0);
-state.hasCustomPlate = true; ui.chipPlate.innerHTML = 'PLATE <strong>LOCKED</strong>'; ui.chipPlate.className = 'chip ok';
-toast('Updated clean plate with background-only pixels');
-}
-updatePlatePreview();
+ if (state.source !== 'demo' && ui.video.readyState < 2) {
+  toast('Camera is not ready yet — wait for the live preview, then try Auto-Estimate.', 'warn'); return;
+ }
+ if (state.source === 'demo') {
+  plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH);
+  state.hasCustomPlate = false;
+  toast('Estimated clean room plate from scene model');
+ } else {
+  workCtx.clearRect(0, 0, procW, procH);
+  workCtx.save();
+  if (state.mirror) { workCtx.translate(procW, 0); workCtx.scale(-1, 1); }
+  workCtx.drawImage(ui.video, 0, 0, procW, procH);
+  workCtx.restore();
+  if (!state.hasCustomPlate) {
+   plateCtx.drawImage(workCanvas, 0, 0, procW, procH);
+   state.hasCustomPlate = true;
+   ui.chipPlate.innerHTML = 'PLATE <strong>LOCKED</strong>'; ui.chipPlate.className = 'chip ok';
+   toast('Created a clean plate from the current frame — make sure the scene is empty');
+  } else {
+   if (state.trackerMode === 'mediapipe' && mpSegmenter) runMediaPipeSegmentation(performance.now());
+   else runOfflineSegmentation();
+   refineMask();
+   const wData = workCtx.getImageData(0, 0, procW, procH);
+   const pData = plateCtx.getImageData(0, 0, procW, procH);
+   const mData = maskSmoothCtx.getImageData(0, 0, procW, procH).data;
+   for (let i = 0; i < procW * procH; i++) {
+    const idx = i * 4;
+    if (mData[idx + 3] / 255 < 0.25) {
+     pData.data[idx] = pData.data[idx] * 0.55 + wData.data[idx] * 0.45;
+     pData.data[idx + 1] = pData.data[idx + 1] * 0.55 + wData.data[idx + 1] * 0.45;
+     pData.data[idx + 2] = pData.data[idx + 2] * 0.55 + wData.data[idx + 2] * 0.45;
+     pData.data[idx + 3] = 255;
+    }
+   }
+   plateCtx.putImageData(pData, 0, 0);
+   toast('Updated clean plate using visible background pixels');
+  }
+ }
+ updatePlatePreview();
 }
 async function startCamera() {
  stopCamera();
@@ -1108,18 +1127,18 @@ function compositeAndRenderEffects(dt, t) {
  outCtx.drawImage(fxCanvas, 0, 0, BASE_W, BASE_H);
  state.fxMs = performance.now() - fxStart;
 }
-function updateGovernorAndHud(dt) {
-const instFps = dt > 0 ? Math.min(120, 1 / dt) : 60;
+function updateGovernorAndHud(dt, measuredDt = dt) {
+const instFps = measuredDt > 0 ? Math.min(120, 1 / measuredDt) : 60;
 state.fps = state.fps === 0 ? instFps : state.fps * 0.88 + instFps * 0.12;
 state.fpsHistory.push(state.fps); if (state.fpsHistory.length > 60) state.fpsHistory.shift();
 if (state.qualityPreset === 'auto') {
 const upgradeFps = IS_SMALL_SCREEN ? 55 : Math.max(18, Math.min(55, state.fpsCap - 2));
 const downgradeFps = Math.min(24, Math.max(15, state.fpsCap * 0.72));
 if (state.fps < downgradeFps) {
-state.lowFpsStreak += dt; state.highFpsStreak = 0;
+state.lowFpsStreak += measuredDt; state.highFpsStreak = 0;
 if (state.lowFpsStreak > 1.2) { if (state.activeTier === 'high') applyTier('medium', true); else if (state.activeTier === 'medium') applyTier('low', true); state.lowFpsStreak = 0; }
 } else if (state.fps >= upgradeFps) {
-state.highFpsStreak += dt; state.lowFpsStreak = 0;
+state.highFpsStreak += measuredDt; state.lowFpsStreak = 0;
 if (state.highFpsStreak > 2.5) { if (state.activeTier === 'low') applyTier('medium', true); else if (state.activeTier === 'medium') applyTier('high', true); state.highFpsStreak = 0; }
 } else { state.lowFpsStreak = 0; state.highFpsStreak = 0; }
 }
@@ -1212,7 +1231,7 @@ if (state.vanishState === 'vanished' && !state.helmetOverlay) {
  scheduleVisionRelease();
  outCtx.drawImage(plateCanvas, 0, 0, BASE_W, BASE_H);
  state.segMs = 0; state.fxMs = 0;
- updateGovernorAndHud(dt); return;
+ updateGovernorAndHud(dt, rawDt); return;
 }
 if (!needSeg && state.source === 'camera' && ui.video.readyState >= 2) {
 scheduleVisionRelease();
@@ -1221,7 +1240,7 @@ if (state.mirror) { outCtx.translate(BASE_W, 0); outCtx.scale(-1, 1); }
 outCtx.drawImage(ui.video, 0, 0, BASE_W, BASE_H);
 outCtx.restore();
 state.segMs = performance.now() - segStart; state.fxMs = 0;
-updateGovernorAndHud(dt); return;
+updateGovernorAndHud(dt, rawDt); return;
 }
 if (trackerReleaseTimer) { clearTimeout(trackerReleaseTimer); trackerReleaseTimer = null; }
 if (state.source === 'camera' && state.trackerMode === 'mediapipe' && !mpSegmenter && !mpLoading) initMediaPipe();
@@ -1242,7 +1261,7 @@ updateAutoInpaint();
 if (state.source === 'demo') refineMask();
 state.segMs = performance.now() - segStart;
 compositeAndRenderEffects(dt, state.elapsed);
-updateGovernorAndHud(dt);
+updateGovernorAndHud(dt, rawDt);
 }
 function renderModeGrid() {
 const grid = $('modeGrid'); grid.innerHTML = '';
