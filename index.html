@@ -216,7 +216,7 @@ select:focus,input[type="text"]:focus,input[type="url"]:focus { border-color:var
 <canvas class="plate-preview" id="platePreviewCanvas" width="280" height="82"></canvas>
 <div class="btn-row" style="margin-bottom:8px;"><button class="btn primary" id="btnCapturePlatePanel">Countdown Capture</button><button class="btn" id="btnAutoEstimatePlate">Auto-Estimate</button></div>
 <div class="control-row"><div class="control-head"><span>Countdown Seconds</span><b id="valCountdown">3s</b></div><input type="range" id="rngCountdown" min="1" max="5" step="1" value="3" /></div>
-<div class="toggle-row"><div><div class="toggle-label">Auto-Inpaint Background</div><div class="toggle-sub">Fills occluded background holes dynamically</div></div><label class="switch"><input type="checkbox" id="chkAutoInpaint" checked /><span class="slider-pill"></span></label></div>
+<div class="toggle-row"><div><div class="toggle-label">Auto-Inpaint Background</div><div class="toggle-sub">Slowly adapts visible background pixels into the clean plate</div></div><label class="switch"><input type="checkbox" id="chkAutoInpaint" checked /><span class="slider-pill"></span></label></div>
 </div>
 <div class="section-card">
 <div class="section-label"><span>Segmentation & Edge Refinement</span></div>
@@ -549,7 +549,7 @@ function scheduleVisionRelease() {
  if (trackerReleaseTimer || mpLoading) return;
  trackerReleaseTimer = setTimeout(() => {
   trackerReleaseTimer = null;
-  if (state.vanishState === 'idle' && !state.helmetOverlay && !state.debugHud && !state.blinkTrigger) disposeVisionTasks();
+  if (state.vanishState !== 'vanishing' && state.vanishState !== 'restoring' && !state.helmetOverlay && !state.debugHud && !state.blinkTrigger) disposeVisionTasks();
  }, 5000);
 }
 function updateAutoInpaint() {
@@ -964,7 +964,7 @@ function paintEffectRevealMask(mode, progress, isRestoring, dt, t) {
    const local = Math.max(0, Math.min(1, (progress - pt.delay) / Math.max(0.01, 1 - pt.delay)));
    if (local <= 0) return;
    const x = (pt.x + pt.vx * local * 0.24) * sx, y = (pt.y + pt.vy * local * 0.2 + local * local * 28) * sy;
-   const r = (10 + pt.size * 2.4 + local * 15) * Math.max(sx, sy);
+   const r = (42 + pt.size * 3 + local * 26) * Math.max(sx, sy);
    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
   });
  } else if (mode === 'portal') {
@@ -1112,7 +1112,7 @@ if (state.highFpsStreak > 2.5) { if (state.activeTier === 'low') applyTier('medi
 }
 const fpsInt = Math.round(state.fps);
 ui.chipFps.innerHTML = `FPS <strong>${fpsInt}</strong>`;
-ui.chipFps.className = fpsInt >= 45 ? 'chip ok' : fpsInt >= 24 ? 'chip warn' : 'chip danger';
+ui.chipFps.className = fpsInt >= state.fpsCap * 0.9 ? 'chip ok' : fpsInt >= state.fpsCap * 0.65 ? 'chip warn' : 'chip danger';
 ui.chipTier.innerHTML = `TIER <strong>${state.activeTier.toUpperCase()}</strong>`;
 if (state.vanishProgress > 0.01 && state.vanishProgress < 0.999) {
 ui.vanishPill.classList.add('visible'); ui.vanishFill.style.width = `${Math.round(state.vanishProgress * 100)}%`; ui.vanishPct.textContent = `${Math.round(state.vanishProgress * 100)}%`;
@@ -1195,6 +1195,12 @@ if (state.vanishState === 'vanished' && state.autoLoopTimer > 1.3) triggerRestor
 evaluateHandGesture(now);
 const needSeg = state.vanishState === 'vanishing' || state.vanishState === 'restoring' || state.helmetOverlay || state.debugHud || state.blinkTrigger;
 const segStart = performance.now();
+if (state.vanishState === 'vanished' && !state.helmetOverlay) {
+ scheduleVisionRelease();
+ outCtx.drawImage(plateCanvas, 0, 0, BASE_W, BASE_H);
+ state.segMs = 0; state.fxMs = 0;
+ updateGovernorAndHud(dt); return;
+}
 if (!needSeg && state.source === 'camera' && ui.video.readyState >= 2) {
 scheduleVisionRelease();
 outCtx.save();
@@ -1238,7 +1244,7 @@ grid.appendChild(btn);
 function selectMode(id) {
 const m = MODES.find((x) => x.id === id); if (!m) return;
 state.activeMode = id; ui.vanishModeLabel.textContent = m.name; updateGestureCues(); renderModeGrid(); savePref('mode', id);
-if (state.vanishState === 'vanishing' || state.vanishState === 'vanished') triggerVanish();
+if (state.vanishState === 'vanishing' || state.vanishState === 'restoring' || state.vanishState === 'vanished') triggerVanish();
 }
 function syncSourceButtons() {
 $('btnSourceDemo').classList.toggle('active', state.source === 'demo');
@@ -1304,7 +1310,7 @@ else if (e.key.toLowerCase() === 'h') syncHelmet(!state.helmetOverlay);
 else if (e.key.toLowerCase() === 'd') setDebug(!state.debugHud);
 else if (e.key.toLowerCase() === 'c') startPlateCountdown();
 });
-window.addEventListener('resize', syncOutputCanvasSize);
+window.addEventListener('resize', () => { syncOutputCanvasSize(); });
 }
 function init() {
 buildDemoRoom(); plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH); updatePlatePreview();
