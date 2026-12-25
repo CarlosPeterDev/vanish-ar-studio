@@ -278,8 +278,9 @@ const MODES = [
 { id:'laser', key:'8', icon:'🔦', name:'Laser / Scanner Sweep', desc:'Volumetric beam erases & rescans', vGesture:'👋 Wave hand bye (left↔right)', rGesture:'👋 Wave hand bye again' },
 { id:'decoy', key:'9', icon:'🛸', name:'Orbiting Decoy Ring', desc:'Decoys orbit, swap & converge', vGesture:'👋 Wave hand bye (left↔right)', rGesture:'👋 Wave hand bye again' },
 ];
+const IS_SMALL_SCREEN = window.matchMedia('(max-width: 900px)').matches;
 const TIER_CONFIG = {
-low:    { resScale:0.25, particleMult:0.25, batMult:0.35, bloom:false, smooth:0.72, segSkip:3 },
+low:    { resScale:0.25, particleMult:0.25, batMult:0.35, bloom:false, smooth:0.72, segSkip:2 },
 medium: { resScale:0.35, particleMult:0.50, batMult:0.60, bloom:false, smooth:0.58, segSkip:2 },
 high:   { resScale:0.55, particleMult:0.90, batMult:1.00, bloom:false, smooth:0.45, segSkip:1 },
 };
@@ -290,7 +291,7 @@ holdTrigger:false, blinkTrigger:false, handGestureTrigger:true, lastGestureTime:
 gestureHint:'Wave 👋 to vanish', autoLoop:false, autoLoopTimer:0,
 helmetOverlay:false, propType:'helmet', propScale:1.0, bobAmp:1.0, occlusion:true,
 countdownSec:3, autoInpaint:true, threshold:36, feather:0, morph:0, smooth:0.55, hasCustomPlate:false,
-qualityPreset:'auto', activeTier:'low', resScale:0.25, fpsCap:30, bloom:false, debugHud:false,
+qualityPreset:'auto', activeTier:'low', resScale:0.25, fpsCap:IS_SMALL_SCREEN ? 25 : 30, bloom:false, debugHud:false,
 isRecording:false, recStartTime:0, recMimeType:'',
 fps:0, fpsHistory:new Array(60).fill(60), segMs:0, fxMs:0, lowFpsStreak:0, highFpsStreak:0,
 lastFrameTime:performance.now(), elapsed:0,
@@ -309,7 +310,7 @@ activeModeState:$('activeModeState'), toastStack:$('toastStack'), btnRecord:$('b
 };
 const outCtx = ui.out.getContext('2d', { willReadFrequently:false });
 const createCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const BASE_W = 1280, BASE_H = 720;
+const BASE_W = IS_SMALL_SCREEN ? 720 : 1280, BASE_H = Math.round(BASE_W * 9 / 16);
 let procW = Math.round(BASE_W * state.resScale);
 let procH = Math.round(BASE_H * state.resScale);
 const workCanvas = createCanvas(procW, procH);
@@ -324,6 +325,8 @@ const revealMaskCanvas = createCanvas(procW, procH);
 const revealMaskCtx = revealMaskCanvas.getContext('2d');
 const subjectLayerCanvas = createCanvas(procW, procH);
 const subjectLayerCtx = subjectLayerCanvas.getContext('2d');
+const backgroundOnlyCanvas = createCanvas(procW, procH);
+const backgroundOnlyCtx = backgroundOnlyCanvas.getContext('2d');
 const fxCanvas = createCanvas(BASE_W, BASE_H);
 const fxCtx = fxCanvas.getContext('2d');
 const threeCanvas = createCanvas(BASE_W, BASE_H);
@@ -343,6 +346,7 @@ let bats = [], particles = [], inkBlobs = [], shards = [], decoys = [];
 let stream = null, mediaRecorder = null, recordedChunks = [], rafId = null;
 let mpSegmenter = null, mpFaceLandmarker = null, mpHandLandmarker = null, mpLoading = false;
 let mpVisionMod = null, mpFileset = null, mpFaceLoading = false;
+let threeInitAttempted = false, gltfLoaderPromise = null, trackerReleaseTimer = null, plateCountdownTimer = null, lastPlatePreviewUpdate = 0;
 let threeState = { ready:false, renderer:null, scene:null, camera:null, anchorGroup:null, props:{}, customModel:null };
 function toast(msg, kind = 'info') {
 const el = document.createElement('div');
@@ -356,18 +360,22 @@ function loadPref(k, fb) { try { const r = localStorage.getItem('vanishar_' + k)
 window.addEventListener('error', (e) => toast('Runtime note: ' + (e.message || 'Recovered safely'), 'warn'));
 window.addEventListener('unhandledrejection', (e) => toast('Async fallback active: ' + (e.reason?.message || 'Network/API unavailable'), 'warn'));
 function resizeProcessingBuffers(scale) {
-const nextW = Math.max(240, Math.round(BASE_W * scale));
-const nextH = Math.max(135, Math.round(BASE_H * scale));
-if (nextW === procW && nextH === procH) return;
-const tmpPlate = createCanvas(procW, procH);
-tmpPlate.getContext('2d').drawImage(plateCanvas, 0, 0);
-procW = nextW; procH = nextH;
-[workCanvas, plateCanvas, maskRawCanvas, maskSmoothCanvas, revealMaskCanvas, subjectLayerCanvas].forEach((c) => { c.width = procW; c.height = procH; });
-plateCtx.drawImage(tmpPlate, 0, 0, procW, procH);
-prevAlpha = new Float32Array(procW * procH);
-morphTemp = new Uint8Array(procW * procH);
-cachedRawImg = null; cachedRefineImg = null;
-ui.dbgRes.textContent = `${procW}x${procH}`;
+ const nextW = Math.max(240, Math.round(BASE_W * scale));
+ const nextH = Math.max(135, Math.round(BASE_H * scale));
+ if (nextW === procW && nextH === procH) return;
+ const tmpPlate = createCanvas(procW, procH), tmpReveal = createCanvas(procW, procH), tmpMask = createCanvas(procW, procH);
+ tmpPlate.getContext('2d').drawImage(plateCanvas, 0, 0);
+ tmpReveal.getContext('2d').drawImage(revealMaskCanvas, 0, 0);
+ tmpMask.getContext('2d').drawImage(maskSmoothCanvas, 0, 0);
+ procW = nextW; procH = nextH;
+ [workCanvas, plateCanvas, maskRawCanvas, maskSmoothCanvas, revealMaskCanvas, subjectLayerCanvas, backgroundOnlyCanvas].forEach((c) => { c.width = procW; c.height = procH; });
+ plateCtx.drawImage(tmpPlate, 0, 0, procW, procH);
+ revealMaskCtx.drawImage(tmpReveal, 0, 0, procW, procH);
+ maskSmoothCtx.drawImage(tmpMask, 0, 0, procW, procH);
+ prevAlpha = new Float32Array(procW * procH);
+ morphTemp = new Uint8Array(procW * procH);
+ cachedRawImg = null; cachedRefineImg = null;
+ ui.dbgRes.textContent = procW + 'x' + procH;
 }
 function syncOutputCanvasSize() {
 ui.out.width = BASE_W; ui.out.height = BASE_H;
@@ -473,15 +481,19 @@ updatePlatePreview();
 toast('Clean background plate captured');
 }
 function startPlateCountdown() {
-let left = state.countdownSec;
-ui.countdownOverlay.classList.add('visible');
-ui.countdownNum.textContent = left;
-ui.countdownSub.textContent = 'Step out of frame to capture clean background plate...';
-const timer = setInterval(() => {
-left -= 1;
-if (left > 0) ui.countdownNum.textContent = left;
-else { clearInterval(timer); ui.countdownOverlay.classList.remove('visible'); captureCleanPlateNow(); }
-}, 1000);
+ if (plateCountdownTimer) clearInterval(plateCountdownTimer);
+ let left = state.countdownSec;
+ ui.countdownOverlay.classList.add('visible');
+ ui.countdownNum.textContent = left;
+ ui.countdownSub.textContent = 'Step out of frame to capture clean background plate...';
+ plateCountdownTimer = setInterval(() => {
+  left -= 1;
+  if (left > 0) ui.countdownNum.textContent = left;
+  else {
+   clearInterval(plateCountdownTimer); plateCountdownTimer = null;
+   ui.countdownOverlay.classList.remove('visible'); captureCleanPlateNow();
+  }
+ }, 1000);
 }
 function autoEstimateCleanPlate() {
 if (state.source === 'demo') { plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH); toast('Estimated clean room plate from scene model'); }
@@ -499,30 +511,56 @@ pData.data[idx + 3] = 255;
 }
 }
 plateCtx.putImageData(pData, 0, 0);
+state.hasCustomPlate = true; ui.chipPlate.innerHTML = 'PLATE <strong>LOCKED</strong>'; ui.chipPlate.className = 'chip ok';
 toast('Updated clean plate with background-only pixels');
 }
 updatePlatePreview();
 }
 async function startCamera() {
-stopCamera();
-if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-toast('Camera API unavailable here — staying in Demo Studio', 'warn');
-state.source = 'demo'; syncSourceButtons(); return;
-}
-try {
-stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:state.facingMode, width:{ ideal:1280 }, height:{ ideal:720 } }, audio:false });
-ui.video.srcObject = stream; await ui.video.play();
-state.source = 'camera'; syncSourceButtons();
-toast('Live camera ready — wave 👋 to vanish / restore');
-if (state.trackerMode === 'mediapipe') initMediaPipe();
-} catch {
-toast('Camera permission denied/unavailable — using Demo Studio', 'warn');
-state.source = 'demo'; syncSourceButtons();
-}
+ stopCamera();
+ state.hasCustomPlate = false;
+ ui.chipPlate.innerHTML = 'PLATE <strong>READY</strong>'; ui.chipPlate.className = 'chip';
+ if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+  toast('Camera API unavailable here — staying in Demo Studio', 'warn');
+  state.source = 'demo'; plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH); updatePlatePreview(); syncSourceButtons(); return;
+ }
+ try {
+  const cameraSize = BASE_W < 1000 ? { width:{ ideal:640 }, height:{ ideal:360 } } : { width:{ ideal:1280 }, height:{ ideal:720 } };
+  stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:state.facingMode, ...cameraSize, frameRate:{ ideal:state.fpsCap, max:30 } }, audio:false });
+  ui.video.srcObject = stream; await ui.video.play();
+  state.source = 'camera'; syncSourceButtons();
+  toast('Live camera ready — capture a clean plate before vanishing');
+ } catch {
+  toast('Camera permission denied/unavailable — using Demo Studio', 'warn');
+  state.source = 'demo'; plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH); updatePlatePreview(); syncSourceButtons();
+ }
 }
 function stopCamera() {
-if (stream) { stream.getTracks().forEach((tr) => tr.stop()); stream = null; }
-ui.video.srcObject = null;
+ if (stream) { stream.getTracks().forEach((tr) => tr.stop()); stream = null; }
+ ui.video.srcObject = null;
+}
+function disposeVisionTasks() {
+ try { if (mpSegmenter && mpSegmenter.close) mpSegmenter.close(); } catch {}
+ try { if (mpFaceLandmarker && mpFaceLandmarker.close) mpFaceLandmarker.close(); } catch {}
+ mpSegmenter = null; mpFaceLandmarker = null; mpVisionMod = null; mpFileset = null;
+}
+function scheduleVisionRelease() {
+ if (trackerReleaseTimer || mpLoading) return;
+ trackerReleaseTimer = setTimeout(() => {
+  trackerReleaseTimer = null;
+  if (state.vanishState === 'idle' && !state.helmetOverlay && !state.debugHud && !state.blinkTrigger) disposeVisionTasks();
+ }, 5000);
+}
+function updateAutoInpaint() {
+ if (!state.autoInpaint || !state.hasCustomPlate || state.source !== 'camera') return;
+ backgroundOnlyCtx.clearRect(0, 0, procW, procH);
+ backgroundOnlyCtx.globalCompositeOperation = 'source-over';
+ backgroundOnlyCtx.drawImage(workCanvas, 0, 0, procW, procH);
+ backgroundOnlyCtx.globalCompositeOperation = 'destination-out';
+ backgroundOnlyCtx.drawImage(maskSmoothCanvas, 0, 0, procW, procH);
+ backgroundOnlyCtx.globalCompositeOperation = 'source-over';
+ plateCtx.save(); plateCtx.globalAlpha = 0.008; plateCtx.drawImage(backgroundOnlyCanvas, 0, 0, procW, procH); plateCtx.restore();
+ if (performance.now() - lastPlatePreviewUpdate > 1000) { updatePlatePreview(); lastPlatePreviewUpdate = performance.now(); }
 }
 async function ensureFaceLandmarker() {
 if (mpFaceLandmarker || mpFaceLoading || !mpVisionMod || !mpFileset) return;
@@ -569,13 +607,14 @@ const wData = workCtx.getImageData(0, 0, procW, procH).data;
 const pData = plateCtx.getImageData(0, 0, procW, procH).data;
 if (!cachedRawImg || cachedRawImg.width !== procW || cachedRawImg.height !== procH) cachedRawImg = maskRawCtx.createImageData(procW, procH);
 const outImg = cachedRawImg, out = outImg.data, thresh = state.threshold, softness = 18;
+const lowSq = thresh * thresh, highSq = (thresh + softness) * (thresh + softness);
 let sumX = 0, sumY = 0, minY = procH, weightSum = 0;
 for (let y = 0; y < procH; y++) {
 for (let x = 0; x < procW; x++) {
 const i = y * procW + x, idx = i * 4;
 const dr = wData[idx] - pData[idx], dg = wData[idx + 1] - pData[idx + 1], db = wData[idx + 2] - pData[idx + 2];
-const dist = Math.sqrt(dr * dr * 0.299 + dg * dg * 0.587 + db * db * 0.114);
-let a = dist > thresh + softness ? 1 : dist > thresh ? (dist - thresh) / softness : 0;
+const distSq = dr * dr * 0.299 + dg * dg * 0.587 + db * db * 0.114;
+let a = distSq > highSq ? 1 : distSq > lowSq ? (distSq - lowSq) / (highSq - lowSq) : 0;
 out[idx] = 255; out[idx + 1] = 255; out[idx + 2] = 255; out[idx + 3] = Math.round(a * 255);
 if (a > 0.5) { sumX += x; sumY += y; weightSum++; if (y < minY) minY = y; }
 }
@@ -589,52 +628,58 @@ state.pose.valid = true;
 }
 }
 function runMediaPipeSegmentation(nowMs) {
-if (!mpSegmenter || ui.video.readyState < 2) { runOfflineSegmentation(); return; }
-try {
-const segResult = mpSegmenter.segmentForVideo(ui.video, nowMs);
-if (segResult?.confidenceMasks?.length > 0) {
-const conf = segResult.confidenceMasks[0], f32 = conf.getAsFloat32Array(), mw = conf.width, mh = conf.height;
-if (!cachedRawImg || cachedRawImg.width !== procW || cachedRawImg.height !== procH) cachedRawImg = maskRawCtx.createImageData(procW, procH);
-const img = cachedRawImg, d = img.data;
-for (let y = 0; y < procH; y++) {
-const sy = Math.min(mh - 1, Math.floor((y / procH) * mh));
-for (let x = 0; x < procW; x++) {
-const mx = state.mirror ? (procW - 1 - x) : x;
-const sx = Math.min(mw - 1, Math.floor((mx / procW) * mw));
-const v = Math.max(0, Math.min(1, f32[sy * mw + sx]));
-const idx = (y * procW + x) * 4;
-d[idx] = 255; d[idx + 1] = 255; d[idx + 2] = 255; d[idx + 3] = Math.round(v * 255);
-}
-}
-maskRawCtx.putImageData(img, 0, 0);
-}
-if ((state.helmetOverlay || state.blinkTrigger) && !mpFaceLandmarker) ensureFaceLandmarker();
-if ((state.helmetOverlay || state.blinkTrigger) && mpFaceLandmarker) {
-const faceRes = mpFaceLandmarker.detectForVideo(ui.video, nowMs);
-if (faceRes.faceLandmarks?.length > 0) {
-const lm = faceRes.faceLandmarks[0], nose = lm[1], leftEar = lm[234], rightEar = lm[454];
-const nx = state.mirror ? 1 - nose.x : nose.x;
-state.pose.headX = state.pose.headX * 0.6 + nx * 0.4; state.pose.headY = state.pose.headY * 0.6 + nose.y * 0.4;
-state.pose.chestX = state.pose.headX; state.pose.chestY = Math.min(0.85, state.pose.headY + 0.26);
-state.pose.headScale = Math.max(0.08, Math.min(0.45, Math.abs(rightEar.x - leftEar.x) * 1.45));
-if (faceRes.facialTransformationMatrixes?.length > 0) {
-const m = faceRes.facialTransformationMatrixes[0].data;
-state.pose.yaw = Math.asin(-m[8]) * (state.mirror ? -1 : 1);
-state.pose.pitch = Math.atan2(m[9], m[10]);
-state.pose.roll = Math.atan2(m[4], m[0]) * (state.mirror ? -1 : 1);
-}
-if (state.blinkTrigger && faceRes.faceBlendshapes?.length > 0) {
-const cats = faceRes.faceBlendshapes[0].categories;
-const bl = cats.find((c) => c.categoryName === 'eyeBlinkLeft')?.score || 0;
-const br = cats.find((c) => c.categoryName === 'eyeBlinkRight')?.score || 0;
-if (bl > 0.65 && br > 0.65) {
-if (!state.pose.blinkClosed) { state.pose.blinkClosed = true; state.pose.blinkStart = nowMs; }
-else if (nowMs - state.pose.blinkStart > 350 && state.vanishState === 'idle') triggerVanish();
-} else state.pose.blinkClosed = false;
-}
-}
-}
-} catch { runOfflineSegmentation(); }
+ if (!mpSegmenter || ui.video.readyState < 2) { runOfflineSegmentation(); return; }
+ let segResult = null;
+ try {
+  segResult = mpSegmenter.segmentForVideo(ui.video, nowMs);
+  if (segResult && segResult.confidenceMasks && segResult.confidenceMasks.length > 0) {
+   const conf = segResult.confidenceMasks[0], f32 = conf.getAsFloat32Array(), mw = conf.width, mh = conf.height;
+   if (!cachedRawImg || cachedRawImg.width !== procW || cachedRawImg.height !== procH) cachedRawImg = maskRawCtx.createImageData(procW, procH);
+   const img = cachedRawImg, d = img.data;
+   for (let y = 0; y < procH; y++) {
+    const sy = Math.min(mh - 1, Math.floor((y / procH) * mh));
+    for (let x = 0; x < procW; x++) {
+     const mx = state.mirror ? (procW - 1 - x) : x;
+     const sx = Math.min(mw - 1, Math.floor((mx / procW) * mw));
+     const v = Math.max(0, Math.min(1, f32[sy * mw + sx]));
+     const idx = (y * procW + x) * 4;
+     d[idx] = 255; d[idx + 1] = 255; d[idx + 2] = 255; d[idx + 3] = Math.round(v * 255);
+    }
+   }
+   maskRawCtx.putImageData(img, 0, 0);
+  }
+  if ((state.helmetOverlay || state.blinkTrigger) && !mpFaceLandmarker) ensureFaceLandmarker();
+  if ((state.helmetOverlay || state.blinkTrigger) && mpFaceLandmarker) {
+   const faceRes = mpFaceLandmarker.detectForVideo(ui.video, nowMs);
+   if (faceRes.faceLandmarks && faceRes.faceLandmarks.length > 0) {
+    const lm = faceRes.faceLandmarks[0], nose = lm[1], leftEar = lm[234], rightEar = lm[454];
+    const nx = state.mirror ? 1 - nose.x : nose.x;
+    state.pose.headX = state.pose.headX * 0.6 + nx * 0.4; state.pose.headY = state.pose.headY * 0.6 + nose.y * 0.4;
+    state.pose.chestX = state.pose.headX; state.pose.chestY = Math.min(0.85, state.pose.headY + 0.26);
+    state.pose.headScale = Math.max(0.08, Math.min(0.45, Math.abs(rightEar.x - leftEar.x) * 1.45));
+    if (faceRes.facialTransformationMatrixes && faceRes.facialTransformationMatrixes.length > 0) {
+     const m = faceRes.facialTransformationMatrixes[0].data;
+     state.pose.yaw = Math.asin(-m[8]) * (state.mirror ? -1 : 1);
+     state.pose.pitch = Math.atan2(m[9], m[10]);
+     state.pose.roll = Math.atan2(m[4], m[0]) * (state.mirror ? -1 : 1);
+    }
+    if (state.blinkTrigger && faceRes.faceBlendshapes && faceRes.faceBlendshapes.length > 0) {
+     const cats = faceRes.faceBlendshapes[0].categories;
+     const bl = cats.find((c) => c.categoryName === 'eyeBlinkLeft')?.score || 0;
+     const br = cats.find((c) => c.categoryName === 'eyeBlinkRight')?.score || 0;
+     if (bl > 0.65 && br > 0.65) {
+      if (!state.pose.blinkClosed) { state.pose.blinkClosed = true; state.pose.blinkStart = nowMs; }
+      else if (nowMs - state.pose.blinkStart > 350 && state.vanishState === 'idle') triggerVanish();
+     } else state.pose.blinkClosed = false;
+    }
+   } else state.pose.blinkClosed = false;
+  }
+ } catch { runOfflineSegmentation(); }
+ finally {
+  if (segResult && typeof segResult.close === 'function') {
+   try { segResult.close(); } catch {}
+  }
+ }
 }
 function setGestureStatus(text) { state.gestureHint = text; const el = $('cueStatus'); if (el) el.textContent = text; }
 function updateGestureCues() {
@@ -729,6 +774,8 @@ maskSmoothCtx.save(); maskSmoothCtx.filter = `blur(${blurPx}px)`; maskSmoothCtx.
 } else maskSmoothCtx.putImageData(cachedRefineImg, 0, 0);
 }
 function initThree() {
+if (threeInitAttempted) return;
+threeInitAttempted = true;
 if (!window.THREE) { threeState.ready = false; ui.dbgThree.textContent = '2D FALLBACK'; return; }
 const THREE = window.THREE;
 try {
@@ -787,17 +834,32 @@ ui.dbgThree.textContent = 'WEBGL ON';
 } catch { threeState.ready = false; ui.dbgThree.textContent = '2D FALLBACK'; }
 }
 async function loadExternalGltf(url) {
-if (!url || !url.startsWith('https://')) { toast('Enter a valid https:// .glb/.gltf URL', 'warn'); return; }
-if (!threeState.ready) { toast('Three.js WebGL unavailable — cannot load GLB', 'error'); return; }
-try {
-toast('Loading external GLB/GLTF...');
-const mod = await import('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/loaders/GLTFLoader.js');
-new mod.GLTFLoader().load(url, (gltf) => {
-if (threeState.customModel) threeState.anchorGroup.remove(threeState.customModel);
-const root = gltf.scene; root.scale.setScalar(0.8); threeState.customModel = root; threeState.anchorGroup.add(root);
-state.propType = 'custom'; toast('Custom 3D model attached to landmark anchor');
-}, undefined, () => toast('Failed to fetch GLB/GLTF (CORS or offline)', 'error'));
-} catch { toast('GLTFLoader module unavailable offline', 'error'); }
+ if (!url || !url.startsWith('https://')) { toast('Enter a valid https:// .glb/.gltf URL', 'warn'); return; }
+ if (!window.THREE) { toast('Three.js is unavailable in this browser', 'error'); return; }
+ if (!threeState.ready) initThree();
+ if (!threeState.ready) { toast('Three.js WebGL unavailable — cannot load GLB', 'error'); return; }
+ const THREE = window.THREE;
+ try {
+  toast('Loading external GLB/GLTF...');
+  if (!THREE.GLTFLoader) {
+   if (!gltfLoaderPromise) gltfLoaderPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
+    script.async = true;
+    script.onload = () => THREE.GLTFLoader ? resolve() : reject(new Error('GLTFLoader did not register'));
+    script.onerror = () => reject(new Error('GLTFLoader download failed'));
+    document.head.appendChild(script);
+   });
+   await gltfLoaderPromise;
+  }
+  const loader = new THREE.GLTFLoader();
+  loader.load(url, (gltf) => {
+   if (threeState.customModel) threeState.anchorGroup.remove(threeState.customModel);
+   const root = gltf.scene; root.scale.setScalar(0.8); threeState.customModel = root; threeState.anchorGroup.add(root);
+   state.propType = 'custom'; setHelmetOverlay(true);
+   toast('Custom 3D model attached to landmark anchor');
+  }, undefined, () => toast('Failed to fetch GLB/GLTF (CORS or offline)', 'error'));
+ } catch { gltfLoaderPromise = null; toast('GLTFLoader could not load — check network access', 'error'); }
 }
 function renderThreeOverlay(t) {
 if (!threeState.ready) return;
@@ -821,36 +883,42 @@ props.bats.children.forEach((b, idx) => { const a = b.userData.angle + t * 2.2; 
 renderer.render(scene, camera);
 }
 function initEffectForMode(mode, direction = 'vanish') {
-revealMaskCtx.globalCompositeOperation = 'source-over'; revealMaskCtx.globalAlpha = 1;
-revealMaskCtx.clearRect(0, 0, procW, procH);
-particles = []; bats = []; inkBlobs = []; shards = []; decoys = [];
-const tierMult = TIER_CONFIG[state.activeTier].particleMult * state.intensity;
-const batCount = Math.max(10, Math.round(32 * TIER_CONFIG[state.activeTier].batMult * state.intensity));
-if (mode === 'bats') {
-if (direction === 'restore') { revealMaskCtx.fillStyle = '#fff'; revealMaskCtx.fillRect(0, 0, procW, procH); }
-const fromLeft = direction === 'restore' ? false : (Math.random() > 0.35);
-for (let i = 0; i < batCount; i++) {
-bats.push({ x:fromLeft ? -BASE_W * (0.08 + Math.random() * 0.48) : BASE_W * (1.08 + Math.random() * 0.48), y:(0.08 + Math.random() * 0.84) * BASE_H, vx:(fromLeft ? 1 : -1) * (540 + Math.random() * 380), vy:(Math.random() - 0.5) * 90, size:18 + Math.random() * 24, wingPhase:Math.random() * Math.PI * 2, flapSpeed:14 + Math.random() * 10, wobbleFreq:2.5 + Math.random() * 2.5, wobbleAmp:22 + Math.random() * 38, trailR:38 + Math.random() * 34 });
-}
-} else if (mode === 'dissolve') {
-const count = Math.round(280 * tierMult);
-for (let i = 0; i < count; i++) particles.push({ x:(state.pose.chestX + (Math.random() - 0.5) * 0.24) * BASE_W, y:(0.16 + Math.random() * 0.72) * BASE_H, vx:(Math.random() * 160 + 50) * (Math.random() > 0.15 ? 1 : -0.6), vy:-40 - Math.random() * 130, size:2.5 + Math.random() * 5.5, delay:Math.random() * 0.65, life:0.45 + Math.random() * 0.55, color:i % 3 === 0 ? '#22d3ee' : (i % 5 === 0 ? '#a855f7' : '#cbd5e1') });
-} else if (mode === 'ink') {
-const cx = state.pose.chestX * BASE_W, cy = state.pose.chestY * BASE_H, blobs = Math.round(11 * state.intensity);
-for (let i = 0; i < blobs; i++) { const a = (i / blobs) * Math.PI * 2 + Math.random() * 0.4, d = Math.random() * 120; inkBlobs.push({ x:cx + Math.cos(a) * d, y:cy + Math.sin(a) * d * 1.4, maxR:150 + Math.random() * 260, delay:Math.random() * 0.25 }); }
-} else if (mode === 'shatter') {
-const cx = state.pose.chestX * BASE_W, cy = state.pose.chestY * BASE_H, rings = state.activeTier === 'low' ? 3 : 4, segs = state.activeTier === 'low' ? 8 : 12;
-for (let r = 0; r < rings; r++) {
-const r0 = r * 85, r1 = (r + 1) * 95 + 20;
-for (let s = 0; s < segs; s++) {
-const a0 = (s / segs) * Math.PI * 2 + (Math.random() - 0.5) * 0.2, a1 = ((s + 1) / segs) * Math.PI * 2 + (Math.random() - 0.5) * 0.2, midA = (a0 + a1) * 0.5, midR = (r0 + r1) * 0.5;
-shards.push({ x:cx + Math.cos(midA) * midR, y:cy + Math.sin(midA) * midR, vx:Math.cos(midA) * (120 + Math.random() * 220), vy:Math.sin(midA) * (90 + Math.random() * 140) - 90, vrot:(Math.random() - 0.5) * 8, delay:r * 0.09 + Math.random() * 0.08, pts:[{x:Math.cos(a0)*(r0-midR),y:Math.sin(a0)*(r0-midR)},{x:Math.cos(a1)*(r0-midR),y:Math.sin(a1)*(r0-midR)},{x:Math.cos(a1)*(r1-midR),y:Math.sin(a1)*(r1-midR)},{x:Math.cos(a0)*(r1-midR),y:Math.sin(a0)*(r1-midR)}] });
-}
-}
-} else if (mode === 'decoy') {
-const count = Math.max(3, Math.round(5 * state.intensity));
-for (let i = 0; i < count; i++) decoys.push({ angle:(i / count) * Math.PI * 2, radiusX:210, radiusY:56 });
-}
+ const restoring = direction === 'restore';
+ if (!restoring) {
+  revealMaskCtx.globalCompositeOperation = 'source-over'; revealMaskCtx.globalAlpha = 1;
+  revealMaskCtx.clearRect(0, 0, procW, procH);
+ }
+ particles = []; bats = []; inkBlobs = []; shards = []; decoys = [];
+ const tierMult = TIER_CONFIG[state.activeTier].particleMult * state.intensity;
+ const batCount = Math.max(12, Math.round(36 * TIER_CONFIG[state.activeTier].batMult * state.intensity));
+ if (mode === 'bats') {
+  const fromLeft = !restoring && Math.random() > 0.35;
+  const duration = restoring ? Math.max(0.6, state.vanishDuration * 0.55) : state.vanishDuration;
+  const speed = Math.max(restoring ? 900 : 650, BASE_W * 1.3 / Math.max(0.45, duration * 0.82));
+  for (let i = 0; i < batCount; i++) {
+   const laneY = ((i + 0.5) / batCount) * BASE_H + (Math.random() - 0.5) * 8;
+   const startX = restoring ? BASE_W * (1.04 + (i % 3) * 0.035) : (fromLeft ? -BASE_W * (0.05 + (i % 3) * 0.035) : BASE_W * (1.05 + (i % 3) * 0.035));
+   bats.push({ x:startX, y:laneY, vx:(restoring || !fromLeft ? -1 : 1) * (speed * (0.9 + Math.random() * 0.16)), vy:(Math.random() - 0.5) * 18, size:17 + Math.random() * 12, wingPhase:Math.random() * Math.PI * 2, flapSpeed:14 + Math.random() * 10, wobbleFreq:2.5 + Math.random() * 2.5, wobbleAmp:10 + Math.random() * 18, trailR:120 + Math.random() * 28 });
+  }
+ } else if (mode === 'dissolve') {
+  const count = Math.max(80, Math.round(360 * tierMult));
+  for (let i = 0; i < count; i++) particles.push({ x:(state.pose.chestX + (Math.random() - 0.5) * 0.48) * BASE_W, y:(0.06 + Math.random() * 0.90) * BASE_H, vx:(Math.random() * 220 + 60) * (Math.random() > 0.15 ? 1 : -0.6), vy:-40 - Math.random() * 150, size:3 + Math.random() * 7, delay:Math.random() * 0.62, life:0.45 + Math.random() * 0.55, color:i % 3 === 0 ? '#22d3ee' : (i % 5 === 0 ? '#a855f7' : '#cbd5e1') });
+ } else if (mode === 'ink') {
+  const cx = state.pose.chestX * BASE_W, cy = state.pose.chestY * BASE_H, blobs = Math.round(13 * state.intensity);
+  for (let i = 0; i < blobs; i++) { const a = (i / blobs) * Math.PI * 2 + Math.random() * 0.4, d = Math.random() * 130; inkBlobs.push({ x:cx + Math.cos(a) * d, y:cy + Math.sin(a) * d * 1.4, maxR:170 + Math.random() * 290, delay:Math.random() * 0.22 }); }
+ } else if (mode === 'shatter') {
+  const cx = state.pose.chestX * BASE_W, cy = state.pose.chestY * BASE_H, rings = state.activeTier === 'low' ? 3 : 4, segs = state.activeTier === 'low' ? 8 : 12;
+  for (let r = 0; r < rings; r++) {
+   const r0 = r * 85, r1 = (r + 1) * 95 + 20;
+   for (let si = 0; si < segs; si++) {
+    const a0 = (si / segs) * Math.PI * 2 + (Math.random() - 0.5) * 0.2, a1 = ((si + 1) / segs) * Math.PI * 2 + (Math.random() - 0.5) * 0.2, midA = (a0 + a1) * 0.5, midR = (r0 + r1) * 0.5;
+    shards.push({ x:cx + Math.cos(midA) * midR, y:cy + Math.sin(midA) * midR, vx:Math.cos(midA) * (120 + Math.random() * 220), vy:Math.sin(midA) * (90 + Math.random() * 140) - 90, vrot:(Math.random() - 0.5) * 8, delay:r * 0.09 + Math.random() * 0.08, pts:[{x:Math.cos(a0)*(r0-midR),y:Math.sin(a0)*(r0-midR)},{x:Math.cos(a1)*(r0-midR),y:Math.sin(a1)*(r0-midR)},{x:Math.cos(a1)*(r1-midR),y:Math.sin(a1)*(r1-midR)},{x:Math.cos(a0)*(r1-midR),y:Math.sin(a0)*(r1-midR)}] });
+   }
+  }
+ } else if (mode === 'decoy') {
+  const count = Math.max(4, Math.round(6 * state.intensity));
+  for (let i = 0; i < count; i++) decoys.push({ angle:(i / count) * Math.PI * 2, radiusX:Math.min(250, BASE_W * 0.26), radiusY:Math.min(100, BASE_H * 0.16) });
+ }
 }
 function drawBatShape(ctx, x, y, size, flap, alpha) {
 ctx.save(); ctx.translate(x, y); ctx.globalAlpha = alpha;
@@ -868,106 +936,166 @@ if (state.bloom) ctx.stroke();
 ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(-size * 0.11, -size * 0.04, Math.max(1.5, size * 0.07), 0, Math.PI * 2); ctx.arc(size * 0.11, -size * 0.04, Math.max(1.5, size * 0.07), 0, Math.PI * 2); ctx.fill();
 ctx.restore();
 }
+function paintEffectRevealMask(mode, progress, isRestoring, dt, t) {
+ const c = revealMaskCtx, sx = procW / BASE_W, sy = procH / BASE_H;
+ c.save();
+ c.globalCompositeOperation = isRestoring ? 'destination-out' : 'source-over';
+ c.globalAlpha = 1; c.fillStyle = '#fff'; c.strokeStyle = '#fff';
+ if (mode === 'bats') {
+  bats.forEach((b) => {
+   b.x += b.vx * dt;
+   b.y += (b.vy + Math.sin(t * b.wobbleFreq + b.wingPhase) * b.wobbleAmp) * dt;
+   b.wingPhase += b.flapSpeed * dt;
+   c.beginPath(); c.arc(b.x * sx, b.y * sy, b.trailR * sx * 1.45, 0, Math.PI * 2); c.fill();
+   drawBatShape(fxCtx, b.x, b.y, b.size, b.wingPhase, 0.96);
+  });
+ } else if (mode === 'dissolve') {
+  particles.forEach((pt) => {
+   const local = Math.max(0, Math.min(1, (progress - pt.delay) / Math.max(0.01, 1 - pt.delay)));
+   if (local <= 0) return;
+   const x = (pt.x + pt.vx * local * 0.24) * sx, y = (pt.y + pt.vy * local * 0.2 + local * local * 28) * sy;
+   const r = (10 + pt.size * 2.4 + local * 15) * Math.max(sx, sy);
+   c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+  });
+ } else if (mode === 'portal') {
+  const cx = state.pose.chestX * procW, cy = state.pose.chestY * procH;
+  c.beginPath(); c.arc(cx, cy, Math.hypot(procW, procH) * 0.72 * progress, 0, Math.PI * 2); c.fill();
+ } else if (mode === 'glitch') {
+  const revealH = procH * progress;
+  c.fillRect(0, 0, procW, revealH);
+  const bandY = Math.max(0, revealH - procH * 0.035);
+  c.fillRect(0, bandY, procW, procH * 0.045);
+ } else if (mode === 'ink') {
+  const cx = state.pose.chestX * procW, cy = state.pose.chestY * procH;
+  inkBlobs.forEach((b) => {
+   const local = Math.max(0, Math.min(1, (progress - b.delay) / Math.max(0.01, 1 - b.delay)));
+   if (local <= 0) return;
+   c.beginPath(); c.arc(b.x * sx, b.y * sy, b.maxR * local * sx, 0, Math.PI * 2); c.fill();
+  });
+  c.beginPath(); c.ellipse(cx, cy, procW * 0.43 * progress, procH * 0.58 * progress, 0, 0, Math.PI * 2); c.fill();
+ } else if (mode === 'shatter') {
+  const cx = state.pose.chestX * procW, cy = state.pose.chestY * procH;
+  c.beginPath(); c.arc(cx, cy, Math.hypot(procW, procH) * 0.72 * progress, 0, Math.PI * 2); c.fill();
+ } else if (mode === 'shadow') {
+  const edge = progress * (procW + procH);
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(edge, 0); c.lineTo(edge - procH, procH); c.lineTo(0, procH); c.closePath(); c.fill();
+ } else if (mode === 'laser') {
+  c.fillRect(0, 0, procW, procH * progress);
+ } else if (mode === 'decoy') {
+  const cx = state.pose.chestX * procW, cy = state.pose.chestY * procH, radius = Math.hypot(procW, procH) * 0.72;
+  c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress); c.closePath(); c.fill();
+ }
+ c.restore();
+}
 function compositeAndRenderEffects(dt, t) {
-const fxStart = performance.now();
-fxCtx.clearRect(0, 0, BASE_W, BASE_H);
-if (state.source === 'camera' && ui.video.readyState < 2) {
-outCtx.fillStyle = '#070c16'; outCtx.fillRect(0, 0, BASE_W, BASE_H);
-outCtx.fillStyle = '#e2e8f0'; outCtx.font = '600 28px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'; outCtx.textAlign = 'center';
-outCtx.fillText('Allow camera access to appear live', BASE_W / 2, BASE_H / 2 - 12);
-outCtx.fillStyle = '#94a3b8'; outCtx.font = '400 16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
-outCtx.fillText('Click "Live Camera" in Controls → Plate if your browser blocked autoplay.', BASE_W / 2, BASE_H / 2 + 24);
-outCtx.textAlign = 'left'; return;
-}
-outCtx.drawImage(plateCanvas, 0, 0, BASE_W, BASE_H);
-subjectLayerCtx.clearRect(0, 0, procW, procH);
-subjectLayerCtx.globalCompositeOperation = 'source-over';
-subjectLayerCtx.drawImage(workCanvas, 0, 0, procW, procH);
-subjectLayerCtx.globalCompositeOperation = 'destination-in';
-subjectLayerCtx.drawImage(maskSmoothCanvas, 0, 0, procW, procH);
-subjectLayerCtx.globalCompositeOperation = 'source-over';
-const p = state.vanishProgress, mode = state.activeMode;
-if (p <= 0.001 || state.vanishState === 'idle') {
-outCtx.drawImage(workCanvas, 0, 0, BASE_W, BASE_H);
-} else if (mode === 'bats') {
-const sx = procW / BASE_W, sy = procH / BASE_H;
-if (state.vanishState === 'vanishing') {
-revealMaskCtx.fillStyle = '#fff';
-bats.forEach((b) => { b.x += b.vx * dt; b.y += (b.vy + Math.sin(t * b.wobbleFreq + b.wingPhase) * b.wobbleAmp) * dt; b.wingPhase += b.flapSpeed * dt; revealMaskCtx.beginPath(); revealMaskCtx.arc(b.x * sx, b.y * sy, b.trailR * sx * 1.45, 0, Math.PI * 2); revealMaskCtx.fill(); drawBatShape(fxCtx, b.x, b.y, b.size, b.wingPhase, 0.96); });
-if (p > 0.86) { revealMaskCtx.globalAlpha = (p - 0.86) / 0.14; revealMaskCtx.fillRect(0, 0, procW, procH); revealMaskCtx.globalAlpha = 1; }
-} else if (state.vanishState === 'restoring') {
-revealMaskCtx.globalCompositeOperation = 'destination-out'; revealMaskCtx.fillStyle = '#fff';
-bats.forEach((b) => { b.x += b.vx * dt; b.y += (b.vy + Math.sin(t * b.wobbleFreq + b.wingPhase) * b.wobbleAmp) * dt; b.wingPhase += b.flapSpeed * dt; revealMaskCtx.beginPath(); revealMaskCtx.arc(b.x * sx, b.y * sy, b.trailR * sx * 1.55, 0, Math.PI * 2); revealMaskCtx.fill(); drawBatShape(fxCtx, b.x, b.y, b.size, b.wingPhase, 0.96); });
-if (p < 0.14) { revealMaskCtx.globalAlpha = 1 - (p / 0.14); revealMaskCtx.fillRect(0, 0, procW, procH); revealMaskCtx.globalAlpha = 1; }
-revealMaskCtx.globalCompositeOperation = 'source-over';
-}
-if (p < 0.999) { subjectLayerCtx.globalCompositeOperation = 'destination-out'; subjectLayerCtx.drawImage(revealMaskCanvas, 0, 0, procW, procH); subjectLayerCtx.globalCompositeOperation = 'source-over'; outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H); }
-} else if (mode === 'dissolve') {
-outCtx.save(); outCtx.globalAlpha = Math.max(0, 1 - p * 1.15); outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H); outCtx.restore();
-particles.forEach((pt) => { const local = (p - pt.delay) / pt.life; if (local > 0 && local < 1) { fxCtx.save(); fxCtx.globalAlpha = 1 - local; fxCtx.fillStyle = pt.color; if (state.bloom) { fxCtx.shadowColor = pt.color; fxCtx.shadowBlur = 10; } fxCtx.fillRect(pt.x + pt.vx * local * 2.2, pt.y + pt.vy * local * 2.0 + local * local * 95, pt.size * (1 - local * 0.5), pt.size * (1 - local * 0.5)); fxCtx.restore(); } });
-} else if (mode === 'portal') {
-const cx = state.pose.chestX * BASE_W, cy = state.pose.chestY * BASE_H, scale = Math.max(0.01, 1 - p), riftR = Math.sin(p * Math.PI) * 240;
-if (riftR > 4) {
-fxCtx.save(); fxCtx.translate(cx, cy);
-const rg = fxCtx.createRadialGradient(0, 0, riftR * 0.08, 0, 0, riftR);
-rg.addColorStop(0, 'rgba(6,182,212,0.92)'); rg.addColorStop(0.45, 'rgba(168,85,247,0.65)'); rg.addColorStop(1, 'rgba(15,23,42,0)');
-fxCtx.fillStyle = rg; fxCtx.beginPath(); fxCtx.arc(0, 0, riftR, 0, Math.PI * 2); fxCtx.fill();
-fxCtx.strokeStyle = 'rgba(224,242,254,0.8)'; fxCtx.lineWidth = 3;
-for (let k = 0; k < 3; k++) { fxCtx.beginPath(); fxCtx.arc(0, 0, riftR * (0.4 + k * 0.22), t * 4 + k, t * 4 + k + 2.2); fxCtx.stroke(); }
-fxCtx.restore();
-}
-outCtx.save(); outCtx.translate(cx, cy); outCtx.rotate(p * Math.PI * 3.8); outCtx.scale(scale, scale); outCtx.globalAlpha = 1 - p * 0.85; outCtx.drawImage(subjectLayerCanvas, -cx, -cy, BASE_W, BASE_H); outCtx.restore();
-} else if (mode === 'glitch') {
-const slices = state.activeTier === 'low' ? 14 : 28, sliceH = BASE_H / slices, tear = p * 95 * state.intensity;
-outCtx.save();
-for (let i = 0; i < slices; i++) {
-if (Math.random() < p * 0.72) continue;
-outCtx.globalAlpha = Math.max(0.05, 1 - p * 0.92);
-outCtx.drawImage(subjectLayerCanvas, 0, (i / slices) * procH, procW, procH / slices, (Math.random() - 0.5) * tear * 2, i * sliceH, BASE_W, sliceH + 1);
-}
-fxCtx.save(); fxCtx.globalCompositeOperation = 'screen';
-for (let i = 0; i < 6; i++) { fxCtx.fillStyle = i % 2 === 0 ? 'rgba(244,63,94,0.32)' : 'rgba(34,211,238,0.32)'; fxCtx.fillRect(Math.random() * BASE_W * 0.4, Math.random() * BASE_H, BASE_W * 0.65, 6 + Math.random() * 14); }
-fxCtx.restore(); outCtx.restore();
-} else if (mode === 'ink') {
-revealMaskCtx.clearRect(0, 0, procW, procH); revealMaskCtx.fillStyle = '#fff';
-const sx = procW / BASE_W, sy = procH / BASE_H;
-inkBlobs.forEach((b) => { const local = Math.max(0, Math.min(1, (p - b.delay) / 0.72)); if (local > 0) { const r = b.maxR * local; revealMaskCtx.beginPath(); revealMaskCtx.arc(b.x * sx, b.y * sy, r * sx, 0, Math.PI * 2); revealMaskCtx.fill(); fxCtx.save(); fxCtx.strokeStyle = `rgba(30,27,75,${Math.max(0, 0.55 - local * 0.5)})`; fxCtx.lineWidth = 10; fxCtx.beginPath(); fxCtx.arc(b.x, b.y, r, 0, Math.PI * 2); fxCtx.stroke(); fxCtx.restore(); } });
-subjectLayerCtx.globalCompositeOperation = 'destination-out'; subjectLayerCtx.drawImage(revealMaskCanvas, 0, 0, procW, procH); subjectLayerCtx.globalCompositeOperation = 'source-over';
-outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H);
-} else if (mode === 'shatter') {
-if (p < 0.25) { outCtx.save(); outCtx.globalAlpha = 1 - p * 3.5; outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H); outCtx.restore(); }
-shards.forEach((sh) => { const local = Math.max(0, (p - sh.delay) / 0.75); if (local <= 0) return; fxCtx.save(); fxCtx.translate(sh.x + sh.vx * local, sh.y + sh.vy * local + local * local * 420); fxCtx.rotate(sh.vrot * local); fxCtx.globalAlpha = Math.max(0, 1 - local * 0.95); fxCtx.fillStyle = 'rgba(186,230,253,0.45)'; fxCtx.strokeStyle = 'rgba(224,242,254,0.9)'; fxCtx.lineWidth = 1.6; fxCtx.beginPath(); sh.pts.forEach((pt, idx) => (idx === 0 ? fxCtx.moveTo(pt.x, pt.y) : fxCtx.lineTo(pt.x, pt.y))); fxCtx.closePath(); fxCtx.fill(); fxCtx.stroke(); fxCtx.restore(); });
-} else if (mode === 'shadow') {
-outCtx.save(); outCtx.globalAlpha = Math.max(0, 0.55 - p * 0.35); outCtx.drawImage(subjectLayerCanvas, p * BASE_W * 0.65, Math.sin(p * Math.PI) * -18, BASE_W, BASE_H); outCtx.restore();
-outCtx.save(); outCtx.globalAlpha = Math.max(0, 1 - p * 1.45); outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H); outCtx.restore();
-} else if (mode === 'laser') {
-const scanY = p * BASE_H, srcY = p * procH;
-if (srcY < procH) outCtx.drawImage(subjectLayerCanvas, 0, srcY, procW, procH - srcY, 0, scanY, BASE_W, BASE_H - scanY);
-fxCtx.save(); const lg = fxCtx.createLinearGradient(0, scanY - 34, 0, scanY + 34);
-lg.addColorStop(0, 'rgba(34,211,238,0)'); lg.addColorStop(0.5, 'rgba(34,211,238,0.95)'); lg.addColorStop(1, 'rgba(34,211,238,0)');
-fxCtx.fillStyle = lg; fxCtx.fillRect(0, scanY - 34, BASE_W, 68); fxCtx.fillStyle = '#e0f2fe'; fxCtx.fillRect(0, scanY - 2, BASE_W, 4); fxCtx.restore();
-} else if (mode === 'decoy') {
-const cx = state.pose.chestX * BASE_W, cy = state.pose.chestY * BASE_H;
-outCtx.save(); outCtx.globalAlpha = Math.max(0, (1 - p) * (Math.sin(p * Math.PI * 10) > 0 ? 1 : 0.25)); outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H); outCtx.restore();
-decoys.forEach((d, idx) => { const a = d.angle + t * 5.2 + p * 8, depth = (Math.sin(a) + 1) * 0.5; fxCtx.save(); fxCtx.translate(cx + Math.cos(a) * d.radiusX, cy + Math.sin(a) * d.radiusY); fxCtx.globalAlpha = Math.max(0, (1 - p * 0.75) * (0.35 + depth * 0.6)); fxCtx.strokeStyle = idx % 2 === 0 ? '#22d3ee' : '#a855f7'; fxCtx.lineWidth = 3; fxCtx.beginPath(); fxCtx.arc(0, 0, 26 + depth * 12, 0, Math.PI * 2); fxCtx.stroke(); fxCtx.fillStyle = 'rgba(34,211,238,0.22)'; fxCtx.fill(); fxCtx.restore(); });
-}
-if (state.helmetOverlay && state.propType !== 'none' && threeState.ready) {
-renderThreeOverlay(t);
-if (state.occlusion && p < 0.8 && (state.propType === 'drones' || state.propType === 'bats')) { outCtx.save(); outCtx.globalAlpha = 0.9; outCtx.drawImage(threeCanvas, 0, 0, BASE_W, BASE_H); outCtx.restore(); }
-else outCtx.drawImage(threeCanvas, 0, 0, BASE_W, BASE_H);
-}
-outCtx.drawImage(fxCanvas, 0, 0, BASE_W, BASE_H);
-state.fxMs = performance.now() - fxStart;
+ const fxStart = performance.now();
+ fxCtx.clearRect(0, 0, BASE_W, BASE_H);
+ if (state.source === 'camera' && ui.video.readyState < 2) {
+  outCtx.fillStyle = '#070c16'; outCtx.fillRect(0, 0, BASE_W, BASE_H);
+  outCtx.fillStyle = '#e2e8f0'; outCtx.font = '600 28px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'; outCtx.textAlign = 'center';
+  outCtx.fillText('Allow camera access to appear live', BASE_W / 2, BASE_H / 2 - 12);
+  outCtx.fillStyle = '#94a3b8'; outCtx.font = '400 16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+  outCtx.fillText('Click "Live Camera" in Controls → Plate if your browser blocked autoplay.', BASE_W / 2, BASE_H / 2 + 24);
+  outCtx.textAlign = 'left'; return;
+ }
+ outCtx.drawImage(plateCanvas, 0, 0, BASE_W, BASE_H);
+ subjectLayerCtx.clearRect(0, 0, procW, procH);
+ subjectLayerCtx.globalCompositeOperation = 'source-over';
+ subjectLayerCtx.drawImage(workCanvas, 0, 0, procW, procH);
+ subjectLayerCtx.globalCompositeOperation = 'destination-in';
+ subjectLayerCtx.drawImage(maskSmoothCanvas, 0, 0, procW, procH);
+ subjectLayerCtx.globalCompositeOperation = 'source-over';
+ const p = state.vanishProgress, mode = state.activeMode;
+ const activeTransition = state.vanishState === 'vanishing' || state.vanishState === 'restoring';
+ const isRestoring = state.vanishState === 'restoring';
+ const progress = isRestoring ? 1 - p : p;
+ if (state.vanishState === 'idle' || p <= 0.001) {
+  outCtx.drawImage(workCanvas, 0, 0, BASE_W, BASE_H);
+ } else {
+  if (activeTransition) paintEffectRevealMask(mode, Math.max(0, Math.min(1, progress)), isRestoring, dt, t);
+  subjectLayerCtx.globalCompositeOperation = 'destination-out';
+  subjectLayerCtx.drawImage(revealMaskCanvas, 0, 0, procW, procH);
+  subjectLayerCtx.globalCompositeOperation = 'source-over';
+  outCtx.drawImage(subjectLayerCanvas, 0, 0, BASE_W, BASE_H);
+  if (activeTransition) {
+   if (mode === 'dissolve') {
+    particles.forEach((pt) => {
+     const local = Math.max(0, Math.min(1, (progress - pt.delay) / Math.max(0.01, 1 - pt.delay)));
+     if (local <= 0 || local >= 1) return;
+     fxCtx.save(); fxCtx.globalAlpha = 1 - local * 0.72; fxCtx.fillStyle = pt.color;
+     if (state.bloom) { fxCtx.shadowColor = pt.color; fxCtx.shadowBlur = 8; }
+     fxCtx.fillRect(pt.x + pt.vx * local * 0.24, pt.y + pt.vy * local * 0.2 + local * local * 28, pt.size * (1 - local * 0.35), pt.size * (1 - local * 0.35));
+     fxCtx.restore();
+    });
+   } else if (mode === 'portal') {
+    const cx = state.pose.chestX * BASE_W, cy = state.pose.chestY * BASE_H, riftR = Math.sin(progress * Math.PI) * Math.min(BASE_W, BASE_H) * 0.36;
+    if (riftR > 4) {
+     fxCtx.save(); fxCtx.translate(cx, cy);
+     const rg = fxCtx.createRadialGradient(0, 0, riftR * 0.08, 0, 0, riftR);
+     rg.addColorStop(0, 'rgba(6,182,212,0.92)'); rg.addColorStop(0.45, 'rgba(168,85,247,0.65)'); rg.addColorStop(1, 'rgba(15,23,42,0)');
+     fxCtx.fillStyle = rg; fxCtx.beginPath(); fxCtx.arc(0, 0, riftR, 0, Math.PI * 2); fxCtx.fill();
+     fxCtx.strokeStyle = 'rgba(224,242,254,0.8)'; fxCtx.lineWidth = 3;
+     for (let k = 0; k < 3; k++) { fxCtx.beginPath(); fxCtx.arc(0, 0, riftR * (0.4 + k * 0.22), t * 4 + k, t * 4 + k + 2.2); fxCtx.stroke(); }
+     fxCtx.restore();
+    }
+   } else if (mode === 'glitch') {
+    fxCtx.save(); fxCtx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 7; i++) { fxCtx.fillStyle = i % 2 === 0 ? 'rgba(244,63,94,0.36)' : 'rgba(34,211,238,0.36)'; fxCtx.fillRect(Math.random() * BASE_W * 0.25, Math.random() * BASE_H, BASE_W * 0.75, 4 + Math.random() * 12); }
+    fxCtx.restore();
+   } else if (mode === 'ink') {
+    inkBlobs.forEach((b) => {
+     const local = Math.max(0, Math.min(1, (progress - b.delay) / Math.max(0.01, 1 - b.delay)));
+     if (local <= 0) return;
+     fxCtx.save(); fxCtx.strokeStyle = 'rgba(30,27,75,' + Math.max(0, 0.55 - local * 0.5) + ')'; fxCtx.lineWidth = 8;
+     fxCtx.beginPath(); fxCtx.arc(b.x, b.y, b.maxR * local, 0, Math.PI * 2); fxCtx.stroke(); fxCtx.restore();
+    });
+   } else if (mode === 'shatter') {
+    shards.forEach((sh) => {
+     const local = Math.max(0, Math.min(1, (progress - sh.delay) / Math.max(0.01, 1 - sh.delay)));
+     if (local <= 0) return;
+     fxCtx.save(); fxCtx.translate(sh.x + sh.vx * local, sh.y + sh.vy * local + local * local * 260); fxCtx.rotate(sh.vrot * local);
+     fxCtx.globalAlpha = Math.max(0, 1 - local * 0.88); fxCtx.fillStyle = 'rgba(186,230,253,0.45)'; fxCtx.strokeStyle = 'rgba(224,242,254,0.9)'; fxCtx.lineWidth = 1.6;
+     fxCtx.beginPath(); sh.pts.forEach((pt, idx) => (idx === 0 ? fxCtx.moveTo(pt.x, pt.y) : fxCtx.lineTo(pt.x, pt.y))); fxCtx.closePath(); fxCtx.fill(); fxCtx.stroke(); fxCtx.restore();
+    });
+   } else if (mode === 'shadow') {
+    fxCtx.save(); fxCtx.globalAlpha = 0.45 * (1 - progress); fxCtx.fillStyle = '#020617';
+    fxCtx.beginPath(); fxCtx.ellipse((state.pose.chestX + progress * 0.18) * BASE_W, state.pose.chestY * BASE_H, BASE_W * 0.16, BASE_H * 0.36, 0, 0, Math.PI * 2); fxCtx.fill(); fxCtx.restore();
+   } else if (mode === 'laser') {
+    const scanY = progress * BASE_H;
+    fxCtx.save(); const lg = fxCtx.createLinearGradient(0, scanY - 34, 0, scanY + 34);
+    lg.addColorStop(0, 'rgba(34,211,238,0)'); lg.addColorStop(0.5, 'rgba(34,211,238,0.95)'); lg.addColorStop(1, 'rgba(34,211,238,0)');
+    fxCtx.fillStyle = lg; fxCtx.fillRect(0, scanY - 34, BASE_W, 68); fxCtx.fillStyle = '#e0f2fe'; fxCtx.fillRect(0, scanY - 2, BASE_W, 4); fxCtx.restore();
+   } else if (mode === 'decoy') {
+    const cx = state.pose.chestX * BASE_W, cy = state.pose.chestY * BASE_H;
+    decoys.forEach((d, idx) => {
+     const a = d.angle + t * 5.2 + progress * 8, depth = (Math.sin(a) + 1) * 0.5;
+     fxCtx.save(); fxCtx.translate(cx + Math.cos(a) * d.radiusX, cy + Math.sin(a) * d.radiusY);
+     fxCtx.globalAlpha = Math.max(0, 1 - progress * 0.5) * (0.35 + depth * 0.6);
+     fxCtx.strokeStyle = idx % 2 === 0 ? '#22d3ee' : '#a855f7'; fxCtx.lineWidth = 3;
+     fxCtx.beginPath(); fxCtx.arc(0, 0, 26 + depth * 12, 0, Math.PI * 2); fxCtx.stroke();
+     fxCtx.fillStyle = 'rgba(34,211,238,0.22)'; fxCtx.fill(); fxCtx.restore();
+    });
+   }
+  }
+ }
+ if (state.helmetOverlay && state.propType !== 'none') {
+  if (!threeState.ready) initThree();
+  if (threeState.ready) { renderThreeOverlay(t); outCtx.drawImage(threeCanvas, 0, 0, BASE_W, BASE_H); }
+ }
+ outCtx.drawImage(fxCanvas, 0, 0, BASE_W, BASE_H);
+ state.fxMs = performance.now() - fxStart;
 }
 function updateGovernorAndHud(dt) {
 const instFps = dt > 0 ? Math.min(120, 1 / dt) : 60;
 state.fps = state.fps === 0 ? instFps : state.fps * 0.88 + instFps * 0.12;
 state.fpsHistory.push(state.fps); if (state.fpsHistory.length > 60) state.fpsHistory.shift();
 if (state.qualityPreset === 'auto') {
-if (state.fps < 24) {
+const upgradeFps = Math.max(18, Math.min(55, state.fpsCap - 2));
+const downgradeFps = Math.min(24, Math.max(15, state.fpsCap * 0.72));
+if (state.fps < downgradeFps) {
 state.lowFpsStreak += dt; state.highFpsStreak = 0;
 if (state.lowFpsStreak > 1.2) { if (state.activeTier === 'high') applyTier('medium', true); else if (state.activeTier === 'medium') applyTier('low', true); state.lowFpsStreak = 0; }
-} else if (state.fps >= 55) {
+} else if (state.fps >= upgradeFps) {
 state.highFpsStreak += dt; state.lowFpsStreak = 0;
 if (state.highFpsStreak > 2.5) { if (state.activeTier === 'low') applyTier('medium', true); else if (state.activeTier === 'medium') applyTier('high', true); state.highFpsStreak = 0; }
 } else { state.lowFpsStreak = 0; state.highFpsStreak = 0; }
@@ -1017,7 +1145,7 @@ if (state.isRecording) { if (mediaRecorder && mediaRecorder.state !== 'inactive'
 if (typeof MediaRecorder === 'undefined' || !ui.out.captureStream) { toast('Recording unsupported in this browser', 'error'); return; }
 try {
 recordedChunks = [];
-mediaRecorder = new MediaRecorder(ui.out.captureStream(30), state.recMimeType ? { mimeType:state.recMimeType } : undefined);
+mediaRecorder = new MediaRecorder(ui.out.captureStream(Math.min(state.fpsCap, 30)), state.recMimeType ? { mimeType:state.recMimeType } : undefined);
 mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
 mediaRecorder.onstop = () => {
 state.isRecording = false; ui.liveDot.classList.remove('recording'); ui.btnRecord.classList.remove('active'); ui.btnRecord.textContent = 'Record'; ui.btnRecordPanel.textContent = 'Start Recording';
@@ -1055,9 +1183,10 @@ if (state.vanishState === 'idle' && state.autoLoopTimer > 1.2) triggerVanish();
 if (state.vanishState === 'vanished' && state.autoLoopTimer > 1.3) triggerRestore();
 }
 evaluateHandGesture(now);
-const needSeg = state.vanishState !== 'idle' || state.helmetOverlay || state.debugHud;
+const needSeg = state.vanishState === 'vanishing' || state.vanishState === 'restoring' || state.helmetOverlay || state.debugHud || state.blinkTrigger;
 const segStart = performance.now();
 if (!needSeg && state.source === 'camera' && ui.video.readyState >= 2) {
+scheduleVisionRelease();
 outCtx.save();
 if (state.mirror) { outCtx.translate(BASE_W, 0); outCtx.scale(-1, 1); }
 outCtx.drawImage(ui.video, 0, 0, BASE_W, BASE_H);
@@ -1065,6 +1194,8 @@ outCtx.restore();
 state.segMs = performance.now() - segStart; state.fxMs = 0;
 updateGovernorAndHud(dt); return;
 }
+if (trackerReleaseTimer) { clearTimeout(trackerReleaseTimer); trackerReleaseTimer = null; }
+if (state.source === 'camera' && state.trackerMode === 'mediapipe' && !mpSegmenter && !mpLoading) initMediaPipe();
 if (state.source === 'demo') drawDemoFrame(state.elapsed);
 else if (ui.video.readyState >= 2) {
 workCtx.save();
@@ -1076,6 +1207,7 @@ if ((segFrameCounter++ % skip) === 0) {
 if (state.trackerMode === 'mediapipe' && mpSegmenter) runMediaPipeSegmentation(now);
 else runOfflineSegmentation();
 refineMask();
+updateAutoInpaint();
 }
 }
 if (state.source === 'demo') refineMask();
@@ -1103,6 +1235,15 @@ $('btnSourceDemo').classList.toggle('active', state.source === 'demo');
 $('btnSourceCamera').classList.toggle('active', state.source === 'camera');
 ui.chipTracker.innerHTML = state.source === 'demo' ? 'TRACK <strong>DEMO</strong>' : `TRACK <strong>${state.trackerMode.toUpperCase()}</strong>`;
 }
+function setHelmetOverlay(enabled) {
+ state.helmetOverlay = enabled;
+ $('chkHelmetOverlay').checked = enabled;
+ $('btnToggleHelmetQuick').classList.toggle('active', enabled);
+ if (enabled) {
+  if (!threeState.ready) initThree();
+  if (state.trackerMode === 'mediapipe' && state.source === 'camera' && !mpSegmenter && !mpLoading) initMediaPipe();
+ }
+}
 function wireEvents() {
 document.querySelectorAll('.tab-btn').forEach((btn) => { btn.addEventListener('click', () => { document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active')); document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active')); btn.classList.add('active'); $('tab-' + btn.dataset.tab).classList.add('active'); }); });
 const toggleDrawer = () => { const c = ui.drawer.classList.toggle('collapsed'); $('btnToggleDrawer').classList.toggle('active', !c); };
@@ -1114,13 +1255,13 @@ $('btnCapturePlate').addEventListener('click', startPlateCountdown); $('btnCaptu
 $('btnAutoEstimatePlate').addEventListener('click', autoEstimateCleanPlate);
 $('btnRecord').addEventListener('click', toggleRecording); $('btnRecordPanel').addEventListener('click', toggleRecording);
 $('btnSnapshot').addEventListener('click', downloadSnapshot); $('btnSnapshotPanel').addEventListener('click', downloadSnapshot);
-const syncHelmet = (val) => { state.helmetOverlay = val; $('chkHelmetOverlay').checked = val; $('btnToggleHelmetQuick').classList.toggle('active', val); };
+const syncHelmet = (val) => setHelmetOverlay(val);
 $('btnToggleHelmetQuick').addEventListener('click', () => syncHelmet(!state.helmetOverlay)); $('chkHelmetOverlay').addEventListener('change', (e) => syncHelmet(e.target.checked));
-$('btnSourceDemo').addEventListener('click', () => { stopCamera(); state.source = 'demo'; plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH); updatePlatePreview(); syncSourceButtons(); toast('Switched to Demo Studio'); });
+$('btnSourceDemo').addEventListener('click', () => { stopCamera(); state.source = 'demo'; state.hasCustomPlate = false; ui.chipPlate.innerHTML = 'PLATE <strong>DEMO</strong>'; plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH); updatePlatePreview(); syncSourceButtons(); toast('Switched to Demo Studio'); });
 $('btnSourceCamera').addEventListener('click', startCamera);
 $('btnFlipCamera').addEventListener('click', () => { state.facingMode = state.facingMode === 'user' ? 'environment' : 'user'; if (state.source === 'camera') startCamera(); else toast(`Next camera start will use ${state.facingMode} lens`); });
-$('btnMirror').addEventListener('click', () => { state.mirror = !state.mirror; $('btnMirror').textContent = `Mirror: ${state.mirror ? 'ON' : 'OFF'}`; $('btnMirror').classList.toggle('active', state.mirror); });
-$('selTracker').addEventListener('change', (e) => { state.trackerMode = e.target.value; if (state.trackerMode === 'mediapipe') initMediaPipe(); else syncSourceButtons(); });
+$('btnMirror').addEventListener('click', () => { state.mirror = !state.mirror; state.hasCustomPlate = false; ui.chipPlate.innerHTML = 'PLATE <strong>READY</strong>'; ui.chipPlate.className = 'chip'; $('btnMirror').textContent = 'Mirror: ' + (state.mirror ? 'ON' : 'OFF'); $('btnMirror').classList.toggle('active', state.mirror); });
+$('selTracker').addEventListener('change', (e) => { state.trackerMode = e.target.value; if (trackerReleaseTimer) { clearTimeout(trackerReleaseTimer); trackerReleaseTimer = null; } if (state.trackerMode === 'mediapipe') { if (state.vanishState !== 'idle' || state.helmetOverlay || state.debugHud || state.blinkTrigger) initMediaPipe(); } else { disposeVisionTasks(); syncSourceButtons(); } });
 const bindRange = (id, valId, fmt, fn) => { $(id).addEventListener('input', (e) => { const v = parseFloat(e.target.value); $(valId).textContent = fmt(v); fn(v); }); };
 bindRange('rngDuration', 'valDuration', (v) => `${v.toFixed(1)}s`, (v) => (state.vanishDuration = v));
 bindRange('rngIntensity', 'valIntensity', (v) => `${v.toFixed(1)}x`, (v) => (state.intensity = v));
@@ -1135,7 +1276,7 @@ bindRange('rngResScale', 'valResScale', (v) => `${v.toFixed(2)}x`, (v) => { stat
 bindRange('rngFpsCap', 'valFpsCap', (v) => `${v}`, (v) => (state.fpsCap = v));
 $('chkHoldTrigger').addEventListener('change', (e) => (state.holdTrigger = e.target.checked));
 $('chkHandGesture').addEventListener('change', (e) => { state.handGestureTrigger = e.target.checked; setGestureStatus(e.target.checked ? 'Wave 👋 to vanish' : 'Disabled'); });
-$('chkBlinkTrigger').addEventListener('change', (e) => (state.blinkTrigger = e.target.checked));
+$('chkBlinkTrigger').addEventListener('change', (e) => { state.blinkTrigger = e.target.checked; if (state.blinkTrigger && state.trackerMode === 'mediapipe' && state.source === 'camera') initMediaPipe(); });
 $('chkAutoLoop').addEventListener('change', (e) => (state.autoLoop = e.target.checked));
 $('chkAutoInpaint').addEventListener('change', (e) => (state.autoInpaint = e.target.checked));
 $('chkOcclusion').addEventListener('change', (e) => (state.occlusion = e.target.checked));
@@ -1157,7 +1298,9 @@ window.addEventListener('resize', syncOutputCanvasSize);
 }
 function init() {
 buildDemoRoom(); plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH); updatePlatePreview();
-syncOutputCanvasSize(); initThree(); probeRecCodec();
+syncOutputCanvasSize(); probeRecCodec();
+$('rngFpsCap').value = state.fpsCap; $('valFpsCap').textContent = String(state.fpsCap);
+ui.dbgRes.textContent = procW + 'x' + procH; ui.dbgThree.textContent = 'LAZY';
 const savedMode = loadPref('mode', 'bats');
 if (MODES.some((m) => m.id === savedMode)) state.activeMode = savedMode;
 ui.vanishModeLabel.textContent = MODES.find((m) => m.id === state.activeMode)?.name || 'Bat Swarm Wipe';
