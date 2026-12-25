@@ -233,7 +233,7 @@ select:focus,input[type="text"]:focus,input[type="url"]:focus { border-color:var
 <div class="control-row"><div class="control-head"><span>Active Procedural Prop</span></div><select id="selProp"><option value="helmet">Cyber Visor Helmet (Head)</option><option value="mask">Kitsune AR Mask (Face)</option><option value="drones">Orbiting Tactical Drones (Ring)</option><option value="bats">3D Winged Bat Halo (Orbit)</option><option value="none">None (Clean Composite)</option></select></div>
 <div class="control-row"><div class="control-head"><span>Prop Scale</span><b id="valPropScale">1.00x</b></div><input type="range" id="rngPropScale" min="0.5" max="2.0" step="0.05" value="1.0" /></div>
 <div class="control-row"><div class="control-head"><span>Vertical Hover Bob</span><b id="valBobAmp">1.0x</b></div><input type="range" id="rngBobAmp" min="0" max="2.5" step="0.1" value="1.0" /></div>
-<div class="toggle-row"><div><div class="toggle-label">Subject Occlusion Cutout</div><div class="toggle-sub">Rear orbiting props pass behind your silhouette</div></div><label class="switch"><input type="checkbox" id="chkOcclusion" checked /><span class="slider-pill"></span></label></div>
+<div class="toggle-row"><div><div class="toggle-label">Soft Blend for Orbiting Props</div><div class="toggle-sub">Slightly softens 3D drones and bats over the camera feed</div></div><label class="switch"><input type="checkbox" id="chkOcclusion" checked /><span class="slider-pill"></span></label></div>
 </div>
 <div class="section-card">
 <div class="section-label"><span>External GLTF / GLB URL Loader</span></div>
@@ -497,6 +497,7 @@ function startPlateCountdown() {
  }, 1000);
 }
 function autoEstimateCleanPlate() {
+if (state.source !== 'demo' && ui.video.readyState < 2) { toast('Camera is not ready yet — wait for the live preview, then try Auto-Estimate.', 'warn'); return; }
 if (state.source === 'demo') { plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH); toast('Estimated clean room plate from scene model'); }
 else {
 const wData = workCtx.getImageData(0, 0, procW, procH);
@@ -997,6 +998,16 @@ function paintEffectRevealMask(mode, progress, isRestoring, dt, t) {
  }
  c.restore();
 }
+function drawThreeOverlayToOutput(t) {
+ if (!state.helmetOverlay || state.propType === 'none') return;
+ if (!threeState.ready) initThree();
+ if (!threeState.ready) return;
+ renderThreeOverlay(t);
+ outCtx.save();
+ if (state.occlusion && (state.propType === 'drones' || state.propType === 'bats')) outCtx.globalAlpha = 0.9;
+ outCtx.drawImage(threeCanvas, 0, 0, BASE_W, BASE_H);
+ outCtx.restore();
+}
 function compositeAndRenderEffects(dt, t) {
  const fxStart = performance.now();
  fxCtx.clearRect(0, 0, BASE_W, BASE_H);
@@ -1016,6 +1027,11 @@ function compositeAndRenderEffects(dt, t) {
  subjectLayerCtx.drawImage(maskSmoothCanvas, 0, 0, procW, procH);
  subjectLayerCtx.globalCompositeOperation = 'source-over';
  const p = state.vanishProgress, mode = state.activeMode;
+ if (state.vanishState === 'vanished') {
+  drawThreeOverlayToOutput(t);
+  outCtx.drawImage(fxCanvas, 0, 0, BASE_W, BASE_H);
+  state.fxMs = performance.now() - fxStart; return;
+ }
  const activeTransition = state.vanishState === 'vanishing' || state.vanishState === 'restoring';
  const isRestoring = state.vanishState === 'restoring';
  const progress = isRestoring ? 1 - p : p;
@@ -1088,10 +1104,7 @@ function compositeAndRenderEffects(dt, t) {
    }
   }
  }
- if (state.helmetOverlay && state.propType !== 'none') {
-  if (!threeState.ready) initThree();
-  if (threeState.ready) { renderThreeOverlay(t); outCtx.drawImage(threeCanvas, 0, 0, BASE_W, BASE_H); }
- }
+ drawThreeOverlayToOutput(t);
  outCtx.drawImage(fxCanvas, 0, 0, BASE_W, BASE_H);
  state.fxMs = performance.now() - fxStart;
 }
