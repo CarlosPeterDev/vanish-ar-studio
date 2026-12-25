@@ -467,6 +467,7 @@ pctx.clearRect(0, 0, ui.platePreview.width, ui.platePreview.height);
 pctx.drawImage(plateCanvas, 0, 0, ui.platePreview.width, ui.platePreview.height);
 }
 function captureCleanPlateNow() {
+if (state.source !== 'demo' && ui.video.readyState < 2) { toast('Camera is not ready yet — wait for the live preview, then capture again.', 'warn'); return; }
 if (state.source === 'demo') plateCtx.drawImage(demoRoomBg, 0, 0, procW, procH);
 else if (ui.video.readyState >= 2) {
 plateCtx.save();
@@ -590,6 +591,11 @@ mpSegmenter = await ImageSegmenter.createFromOptions(mpFileset, {
 baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite', delegate:'CPU' },
 runningMode:'VIDEO', outputCategoryMask:false, outputConfidenceMasks:true,
 });
+}
+if (state.trackerMode !== 'mediapipe' || state.source !== 'camera') {
+if (mpSegmenter && typeof mpSegmenter.close === 'function') { try { mpSegmenter.close(); } catch {} }
+mpSegmenter = null; mpFaceLandmarker = null; mpVisionMod = null; mpFileset = null;
+return;
 }
 mpHandLandmarker = null;
 if (state.helmetOverlay || state.blinkTrigger) ensureFaceLandmarker();
@@ -887,8 +893,12 @@ function initEffectForMode(mode, direction = 'vanish') {
  if (!restoring) {
   revealMaskCtx.globalCompositeOperation = 'source-over'; revealMaskCtx.globalAlpha = 1;
   revealMaskCtx.clearRect(0, 0, procW, procH);
+  particles = []; bats = []; inkBlobs = []; shards = []; decoys = [];
+ } else if (mode === 'bats') {
+  bats = [];
+ } else {
+  return;
  }
- particles = []; bats = []; inkBlobs = []; shards = []; decoys = [];
  const tierMult = TIER_CONFIG[state.activeTier].particleMult * state.intensity;
  const batCount = Math.max(12, Math.round(36 * TIER_CONFIG[state.activeTier].batMult * state.intensity));
  if (mode === 'bats') {
@@ -898,7 +908,7 @@ function initEffectForMode(mode, direction = 'vanish') {
   for (let i = 0; i < batCount; i++) {
    const laneY = ((i + 0.5) / batCount) * BASE_H + (Math.random() - 0.5) * 8;
    const startX = restoring ? BASE_W * (1.04 + (i % 3) * 0.035) : (fromLeft ? -BASE_W * (0.05 + (i % 3) * 0.035) : BASE_W * (1.05 + (i % 3) * 0.035));
-   bats.push({ x:startX, y:laneY, vx:(restoring || !fromLeft ? -1 : 1) * (speed * (0.9 + Math.random() * 0.16)), vy:(Math.random() - 0.5) * 18, size:17 + Math.random() * 12, wingPhase:Math.random() * Math.PI * 2, flapSpeed:14 + Math.random() * 10, wobbleFreq:2.5 + Math.random() * 2.5, wobbleAmp:10 + Math.random() * 18, trailR:120 + Math.random() * 28 });
+   bats.push({ x:startX, y:laneY, vx:(restoring || !fromLeft ? -1 : 1) * (speed * (0.9 + Math.random() * 0.16)), vy:(Math.random() - 0.5) * 18, size:17 + Math.random() * 12, wingPhase:Math.random() * Math.PI * 2, flapSpeed:14 + Math.random() * 10, wobbleFreq:2.5 + Math.random() * 2.5, wobbleAmp:10 + Math.random() * 18, trailR:42 + Math.random() * 16 });
   }
  } else if (mode === 'dissolve') {
   const count = Math.max(80, Math.round(360 * tierMult));
@@ -1090,7 +1100,7 @@ const instFps = dt > 0 ? Math.min(120, 1 / dt) : 60;
 state.fps = state.fps === 0 ? instFps : state.fps * 0.88 + instFps * 0.12;
 state.fpsHistory.push(state.fps); if (state.fpsHistory.length > 60) state.fpsHistory.shift();
 if (state.qualityPreset === 'auto') {
-const upgradeFps = Math.max(18, Math.min(55, state.fpsCap - 2));
+const upgradeFps = IS_SMALL_SCREEN ? 55 : Math.max(18, Math.min(55, state.fpsCap - 2));
 const downgradeFps = Math.min(24, Math.max(15, state.fpsCap * 0.72));
 if (state.fps < downgradeFps) {
 state.lowFpsStreak += dt; state.highFpsStreak = 0;
@@ -1132,7 +1142,7 @@ function triggerRestore() {
 state.lastGestureTime = performance.now() + 900;
 if (state.vanishProgress <= 0.005 && state.vanishState === 'idle') { toast('Already fully visible'); return; }
 initEffectForMode(state.activeMode, 'restore'); state.vanishState = 'restoring';
-if (state.vanishProgress < 0.05) state.vanishProgress = 1.0;
+
 }
 function probeRecCodec() {
 const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
