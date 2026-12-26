@@ -18,7 +18,7 @@ Labels: **[V]** verified (inspected, run or documented) · **[A]** assumption ·
 | Bats | A dense grid of bats racing across the person, with no cover layer behind them | About 1100 instances are needed even on the lowest tier |
 | Android | Kotlin, CameraX, OpenGL ES 3.0, MediaPipe Tasks | MediaPipe has no x86_64 library (arm and 32-bit x86 only) |
 | Windows | Electron shell around the web engine, offline | Larger download than a native app, but the same tested effects. Replaces the earlier C++ plan |
-| Virtual camera | Not built. OBS window capture is the route today | A native one (`MFCreateVirtualCamera`) is Windows 11 only and needs a COM DLL and admin rights |
+| Virtual camera | DirectShow filter from softcam (MIT), renamed, registered by the installer, fed from the app | Works on Windows 10 and 11 in DirectShow apps; Media Foundation only apps do not list it |
 | Updates | As in PhoneUse: GitHub releases, notes, Later, checksum (plus signer on Android), system confirmation | Windows is unsigned, so only the checksum protects it |
 
 ## 3. Pipelines

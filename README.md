@@ -8,7 +8,7 @@ Google's MediaPipe library, used to find the person, says it can send Google usa
 **No stable release yet.** See [docs/RELEASING.md](docs/RELEASING.md). The old one-file web app is unchanged in the
 [`legacy-web-v1`](../../tree/legacy-web-v1) branch.
 
-Effects: Bat Swarm, Mystic Portal, Ember Cloak, Shadow Smoke, Arc Lightning, Pixel Dissolve, Void Vortex,
+Effects: Bat Swarm, Dust Snap, Mystic Portal, Ember Cloak, Shadow Smoke, Arc Lightning, Pixel Dissolve, Void Vortex,
 Hand Window, Instant Vanish. Gestures (optional): wave to vanish or return, clap for the portal.
 
 ## Install
@@ -18,9 +18,11 @@ From the [Releases](../../releases) page download the `.apk` (Android 10 or newe
 
 Stand the phone or webcam still, **capture the empty room**, step back in, press **Vanish**.
 
-**Windows in video calls:** there is no built-in virtual camera yet. In VanishAR press `Ctrl+Alt+O` for a clean
-picture, add it to [OBS](https://obsproject.com) with *Window Capture*, then *Start Virtual Camera*.
-Hotkeys: `Ctrl+Alt+V` vanish, `Ctrl+Alt+R` restore, `Ctrl+Alt+C` capture the room.
+**Windows in video calls:** choose **VanishAR Camera** as the camera in Zoom, Chrome, Discord or OBS while VanishAR
+is running. Restart an app that was already open. Setup asks for administrator rights to add the camera. It is a
+DirectShow camera (built from [softcam](https://github.com/tshino/softcam), MIT), 64-bit only; apps that only use
+Windows Media Foundation, such as the built-in Camera app, do not list it.
+Hotkeys: `Ctrl+Alt+V` vanish, `Ctrl+Alt+R` restore, `Ctrl+Alt+C` capture the room, `Ctrl+Alt+O` clean output.
 
 ## What has been checked
 | Part | Status |
@@ -29,10 +31,11 @@ Hotkeys: `Ctrl+Alt+V` vanish, `Ctrl+Alt+R` restore, `Ctrl+Alt+C` capture the roo
 | Web effects: the swap stays hidden | Pixel tested on a synthetic scene |
 | Android app | CI builds it, compiles every effect and runs one vanish on an emulator |
 | Android person and hand tracking | **Not tested**: the models cannot run on the CI emulator |
-| Windows app | CI starts the packaged app, runs one vanish on a demo scene, installs and uninstalls it |
+| Windows app | CI starts the packaged app and runs one vanish on a demo scene |
+| Windows virtual camera | CI installs it, another program reads the live and the vanished picture from it, uninstall removes it. Not tried in Zoom or a browser |
 | Real person on a real camera, speed on real devices, hand gestures | **Not tested** |
 | Upgrading from one release to the next | **Not tested** (needs two stable releases) |
-| Native "VanishAR Camera" virtual camera, code signing | Not implemented |
+| Code signing for Windows | Not implemented |
 
 ## Run the web app
 
