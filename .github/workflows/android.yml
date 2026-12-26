@@ -46,7 +46,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_4
-          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -camera-front emulated -camera-back emulated
+          emulator-options: -no-window -gpu swiftshader_indirect -feature GLESDynamicVersion -no-audio -camera-front emulated -camera-back emulated
           script: ci/emulator-test.sh
       - name: Keep the screenshots
         if: always() && github.event_name != 'pull_request'
