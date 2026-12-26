@@ -3,6 +3,8 @@
 set -u
 mkdir -p evidence
 adb install -r -g --abi arm64-v8a apps/android/app/build/outputs/apk/github/debug/app-github-debug.apk
+# A freshly booted image is still settling (first-boot updates can restart activities).
+sleep 60
 adb logcat -c
 adb shell am start -n com.carlospeter.vanishar.dev/com.carlospeter.vanishar.MainActivity --ez autotest true
 sleep 8; adb exec-out screencap -p > evidence/1-idle.png
@@ -10,7 +12,7 @@ for i in $(seq 1 60); do adb logcat -d -s VanishARTest | grep -q HANDS_ && break
 sleep 1; adb exec-out screencap -p > evidence/2-covering.png
 sleep 8; adb exec-out screencap -p > evidence/3-vanished.png
 adb logcat -d -s VanishARTest VanishAR AndroidRuntime > evidence/log.txt
-adb logcat -d | grep -E 'Fatal signal|F DEBUG|F libc|am_crash|Process com.carlospeter' > evidence/crash.txt
+adb logcat -d | grep -E 'Fatal signal|F DEBUG|F libc|am_crash|Process com.carlospeter|vanishar' > evidence/crash.txt
 alive=$(adb shell pidof com.carlospeter.vanishar.dev)
 if [ -z "$alive" ]; then
   echo "::error::The app is no longer running after the test"

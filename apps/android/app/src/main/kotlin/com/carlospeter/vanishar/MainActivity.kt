@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        ui.removeCallbacksAndMessages(null) // countdowns must not reach a closed camera thread
         camera.shutdown()
         super.onDestroy()
     }
