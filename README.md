@@ -2,21 +2,35 @@
 
 Point a camera at yourself, photograph the empty room, then vanish behind an effect.
 
-**v2 is being rebuilt and is not ready for release.** The previous one-file web app, with all of its effects,
-is unchanged in the [`legacy-web-v1`](../../tree/legacy-web-v1) branch.
+Apps for **Android**, **Windows** and the **web**, sharing the same effects. Everything runs on your device.
 
-## What works today
+**No stable release yet.** See [docs/RELEASING.md](docs/RELEASING.md). The old one-file web app is unchanged in the
+[`legacy-web-v1`](../../tree/legacy-web-v1) branch.
 
-| Feature | Status |
+Effects: Bat Swarm, Mystic Portal, Ember Cloak, Shadow Smoke, Arc Lightning, Pixel Dissolve, Void Vortex,
+Hand Window, Instant Vanish. Gestures (optional): wave to vanish or return, clap for the portal.
+
+## Install
+From the [Releases](../../releases) page download the `.apk` (Android 10 or newer) or `VanishAR-Setup-….exe`
+(Windows 10 or 11). Android asks you to allow installing from your browser; Windows SmartScreen needs
+"More info" → "Run anyway" because the installer is not code signed.
+
+Stand the phone or webcam still, **capture the empty room**, step back in, press **Vanish**.
+
+**Windows in video calls:** there is no built-in virtual camera yet. In VanishAR press `Ctrl+Alt+O` for a clean
+picture, add it to [OBS](https://obsproject.com) with *Window Capture*, then *Start Virtual Camera*.
+Hotkeys: `Ctrl+Alt+V` vanish, `Ctrl+Alt+R` restore, `Ctrl+Alt+C` capture the room.
+
+## What has been checked
+| Part | Status |
 |---|---|
-| Shared state machine, effect manifests, clean-plate maths, cooldown | Implemented and tested |
-| Web: Bat Swarm and Instant Vanish | Tested with rendered frames on a synthetic scene |
-| Web: room capture, confirmation, restore | Tested on the synthetic scene |
-| Web: real camera and person segmentation | CI runs the model on a fake camera; not tried with a real person |
-| Web: lighting match, moved-camera warning | Maths tested; not tried on a real camera |
-| Other five effects, gestures, quality tiers, PWA, icons | Not implemented |
-| Android, Windows, virtual camera | Not implemented |
-| Signed releases and auto-update | Not implemented |
+| Shared logic (TypeScript and Kotlin against the same vectors) | Unit tested |
+| Web effects: the swap stays hidden | Pixel tested on a synthetic scene |
+| Android app | Built and started on an emulator in CI |
+| Windows app | CI starts the packaged app, runs one vanish on a demo scene, installs and uninstalls it |
+| Real person on a real camera, speed on real devices, hand gestures | **Not tested** |
+| Upgrading from one release to the next | **Not tested** (needs two stable releases) |
+| Native "VanishAR Camera" virtual camera, code signing | Not implemented |
 
 ## Run the web app
 
