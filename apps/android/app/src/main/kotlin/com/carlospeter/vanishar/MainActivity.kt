@@ -312,6 +312,9 @@ class MainActivity : ComponentActivity() {
                 val b = floatArrayOf((x0 + x1) / 2f / SW, (y0 + y1) / 2f / SH, (x1 - x0) / 2f / SW, (y1 - y0) / 2f / SH)
                 lastBox = if (lastMask == null) b else FloatArray(4) { (lastBox[it] + b[it]) / 2 }
             }
+            lastMask?.takeIf { it.data.size == next.data.size }?.let { old ->
+                for (i in next.data.indices) next.data[i] = maxOf(next.data[i].toInt() and 255, (old.data[i].toInt() and 255) * 55 / 100).toByte()
+            }
             lastMask = next
         }
         platePixels?.let { plate ->

@@ -20,25 +20,28 @@ float ring(vec2 p, float r, float spin) {
   return lines;
 }
 void main() {
+  // An upright doorway sized to the body, not a disc over the whole picture.
   vec2 p = (vUv - uBox.xy) * vec2(uAspect, 1.0);
-  float full = length(uBox.zw * vec2(uAspect, 1.0)) + 0.1;
-  full = mix(full, 2.2, uFull);
-  float R = full * smoothstep(0.0, 1.0, uCoverage);
-  float d = length(p), ang = atan(p.y, p.x);
+  vec2 ext = uBox.zw * vec2(uAspect, 1.0) + vec2(0.05, 0.04);
+  float grow_ = smoothstep(0.0, 1.0, uCoverage);
+  vec2 q = p / ext;
+  float d = length(q), ang = atan(q.y, q.x);
+  float R = 1.18 * grow_;
   float inside = 1.0 - smoothstep(R * 0.98, R * 1.02 + 0.002, d);
-  inside *= step(0.001, uCoverage);
-  float swirl = fbm(vec2(cos(ang + d * 4.0 - uTime), sin(ang + d * 4.0 - uTime)) * 2.6 + d * 7.0 - uTime);
+  inside = max(inside, smoothstep(0.05, 0.3, region(vUv)) * smoothstep(0.7, 1.0, uCoverage));   // nothing of the body escapes
+  inside = max(inside * step(0.001, uCoverage), uFull * grow_);
+  float swirl = fbm(vec2(cos(ang + d * 2.0 - uTime), sin(ang + d * 2.0 - uTime)) * 2.6 + d * 3.0 - uTime);
   vec3 col = mix(vec3(0.12, 0.025, 0.0), vec3(1.0, 0.45, 0.04), pow(swirl, 1.8));
-  col += vec3(1.0, 0.8, 0.35) * pow(max(0.0, fbm(vec2(cos(ang - uTime * 0.5), sin(ang - uTime * 0.5)) * 6.0 + d * 18.0)), 5.0) * 3.0;
+  col += vec3(1.0, 0.8, 0.35) * pow(max(0.0, fbm(vec2(cos(ang - uTime * 0.5), sin(ang - uTime * 0.5)) * 6.0 + d * 8.0)), 5.0) * 3.0;
   float fade = smoothstep(0.0, 0.08, uCoverage);
-  float g = ring(p, max(R, 0.02) * 1.04, 0.06) + ring(p, max(R, 0.02) * 0.7, -0.11);
+  vec2 round_ = q * ext.x;                        // ring space: a circle here is the ellipse on screen
+  float g = ring(round_, max(R, 0.02) * ext.x * 1.04, 0.06) + ring(round_, max(R, 0.02) * ext.x * 0.72, -0.11);
   // Two smaller rings anchored on the hands.
   for (int i = 0; i < 2; i++) {
     vec2 h = i == 0 ? uHands.xy : uHands.zw;
-    if (h.x >= 0.0) g += ring((vUv - h) * vec2(uAspect, 1.0), 0.11, i == 0 ? 0.2 : -0.2);
+    if (h.x >= 0.0) g += ring((vUv - h) * vec2(uAspect, 1.0), 0.09, i == 0 ? 0.2 : -0.2);
   }
-  float glow = exp(-abs(d - R) * 22.0) * 0.8;
+  float glow = exp(-abs(d - R) * ext.x * 30.0) * 0.6;
   vec3 gold = vec3(1.0, 0.68, 0.16);
-  float a = inside;
-  o = vec4(col * a + gold * (g + glow) * fade, max(a, min(1.0, g + glow * 0.5) * fade));
+  o = vec4(col * inside + gold * (g + glow) * fade, max(inside, min(1.0, g + glow * 0.5) * fade));
 }

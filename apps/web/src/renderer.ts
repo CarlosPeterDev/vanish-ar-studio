@@ -18,7 +18,8 @@ export interface DrawInput {
   quality?: number;
 }
 
-const RW = 160, RH = 90;
+// Person mask at the analysis size; the margin added around it is a share of the picture height, on any shape of picture.
+const RW = 192, RH = 192, GROW = 0.028;
 const NONE = [-1, -1, -1, -1];
 
 export class Renderer {
@@ -96,11 +97,11 @@ export class Renderer {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, i.mask.width, i.mask.height, 0, gl.RED, gl.UNSIGNED_BYTE, i.mask.data);
       gl.viewport(0, 0, RW, RH);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.targets[0].fbo);
-      this.use(dilate, { uMask: 0, uStep: [1.6 / RW, 0], uSrcFlip: 0 });
+      this.use(dilate, { uMask: 0, uStep: [GROW / 6 / (W / H), 0], uSrcFlip: 0 });
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.targets[1].fbo);
       gl.bindTexture(gl.TEXTURE_2D, this.targets[0].tex);
-      this.use(dilate, { uMask: 0, uStep: [0, 1.6 / RH], uSrcFlip: 1 });
+      this.use(dilate, { uMask: 0, uStep: [0, GROW / 6], uSrcFlip: 1 });
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
@@ -108,9 +109,12 @@ export class Renderer {
     gl.viewport(0, 0, W, H);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.video);
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.targets[1].tex);
     const uniforms = {
-      uRegion: 0, uCoverage: frame.coverage, uTime: i.time, uFull: i.mask ? 0 : 1, uAspect: W / H, uBox: i.box,
+      uRegion: 0, uVideo: 2, uPlate: 1, uGain: i.gain, uReturning: frame.state === 'RESTORING' ? 1 : 0, uCoverage: frame.coverage, uTime: i.time, uFull: i.mask ? 0 : 1, uAspect: W / H, uBox: i.box,
       uHands: i.hands ?? NONE,
       uDispersing: frame.coverage < 1 && frame.plate === (frame.state !== 'RESTORING') ? 1 : 0,
     };

@@ -1,0 +1,1 @@
+{"id": "dust", "name": "Dust Snap", "coverage": "full", "timings": {"chargeMs": 200, "coverMs": 1800, "holdMs": 200, "revealMs": 1300}, "cover": "dust.frag", "particles": {"vert": "dust.vert", "frag": "grain.frag", "mesh": "quad", "count": 10400, "blend": "over"}}

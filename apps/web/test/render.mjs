@@ -48,6 +48,29 @@ try {
   const win = await shot('window', 'window', 0, false, { window: [0.3, 0.1, 0.7, 0.95] });
   check(visible(win, live) > 0.9, 'window: the room shows inside the hand window');
 
+  // The effect must sit on the person, in a wide picture and in a phone's tall one.
+  for (const tall of [false, true]) {
+    await page.goto(`http://localhost:5199/test/render.html${tall ? '?tall' : ''}`);
+    await page.waitForFunction(() => window.ready, null, { timeout: 30000 });
+    const under = await shot('under', 'instant', 0, false);
+    const far = await page.evaluate(() => window.far);
+    const who = [];
+    const tallRoom = await shot('under-room', 'instant', 0, true);
+    for (let i = 0; i < under.length; i += 4) if (Math.abs(under[i] - tallRoom[i]) + Math.abs(under[i + 1] - tallRoom[i + 1]) + Math.abs(under[i + 2] - tallRoom[i + 2]) > 9) who.push(i);
+    for (const e of list.filter((x) => x.coverage === 'full')) {
+      const tag = tall ? `tall-${e.id}` : `mid-${e.id}`;
+      const mid = await shot(tag, e.id, 0.55, false);
+      const spill = far.filter((i) => Math.abs(mid[i] - under[i]) + Math.abs(mid[i + 1] - under[i + 1]) + Math.abs(mid[i + 2] - under[i + 2]) > 40).length / far.length;
+      // Flying things are allowed to fly; the rest must stay on the body.
+      if (['embers', 'void', 'smoke'].includes(e.id)) check(spill < 0.03, `${tag}: stays on the body (${(spill * 100).toFixed(2)}% of the far room changes)`);
+      else console.log(`INFO ${tag}: ${(spill * 100).toFixed(2)}% of the far room changes`);
+      const before = await shot(`${tag}-full`, e.id, 1, false);
+      const after = await shot(`${tag}-full-swapped`, e.id, 1, true);
+      const seen = who.filter((i) => Math.abs(before[i] - after[i]) + Math.abs(before[i + 1] - after[i + 1]) + Math.abs(before[i + 2] - after[i + 2]) > 12).length / who.length;
+      check(seen < 0.003, `${tag}: swap hidden (${(seen * 100).toFixed(3)}%)`);
+    }
+  }
+
   // The app itself: capture, confirm, vanish, restore, and the idle bypass.
   const app = await browser.newPage();
   app.on('pageerror', (e) => { console.log('page error:', e.message); failed++; });
@@ -57,7 +80,7 @@ try {
   check((await app.textContent('#status')).includes('Capture the empty room'), 'app: vanish refused without a room photo');
   await app.click('#capture');
   await app.click('button[value="use"]');
-  for (const id of ['bats', 'portal', 'embers', 'smoke', 'lightning', 'pixels', 'void', 'instant']) {
+  for (const id of ['bats', 'dust', 'portal', 'embers', 'smoke', 'lightning', 'pixels', 'void', 'instant']) {
     await app.selectOption('#effect', id);
     await app.click('#vanish'); await state('VANISHED'); check(true, `app ${id}: vanished`);
     await app.waitForTimeout(1600);

@@ -12,6 +12,14 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
 }
 float fbm(vec2 p) { return 0.5 * noise(p) + 0.28 * noise(p * 2.1) + 0.15 * noise(p * 4.3) + 0.07 * noise(p * 8.7); }
+uniform sampler2D uVideo, uPlate;   // the person as the camera sees them, and the empty room
+uniform vec3 uGain;          // lighting match for the room
+uniform float uReturning;    // 1 while restoring
+// Runs 0 -> 2 across a whole transition, and backwards while the person comes back.
+float progress() { return (uDispersing > 0.5) != (uReturning > 0.5) ? 2.0 - uCoverage : uCoverage; }
+float gone() { return min(progress(), 1.0); }   // how much of the person has been taken away
+vec3 self(vec2 uv) { return textureLod(uVideo, uv, 0.0).rgb; }
+vec3 room(vec2 uv) { return textureLod(uPlate, uv, 0.0).rgb * uGain; }
 float region(vec2 uv) { return max(textureLod(uRegion, vec2(uv.x, 1.0 - uv.y), 0.0).r, uFull); }
 // Threshold reveal: exactly 0 at coverage 0 and exactly 1 at coverage 1, whatever n (0..1) is.
 float grow(float n) { return smoothstep(n - 0.12, n + 0.12, uCoverage * 1.24 - 0.12); }

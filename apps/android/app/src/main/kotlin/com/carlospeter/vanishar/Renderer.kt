@@ -23,8 +23,9 @@ class Shot(
     val hands: FloatArray, val window: FloatArray?,
 )
 
-private const val RW = 160
-private const val RH = 90
+private const val RW = 192
+private const val RH = 192
+private const val GROW = 0.028f // margin around the person, as a share of picture height
 private val NONE = floatArrayOf(-1f, -1f, -1f, -1f)
 
 /** GLES 3.0 twin of apps/web/src/renderer.ts, running the same shader files. Everything here is on the GL thread. */
@@ -174,7 +175,7 @@ class Renderer(private val assets: AssetManager, private val onState: (String) -
             for (pass in 0..1) {
                 glBindFramebuffer(GL_FRAMEBUFFER, fbos[pass])
                 glBindTexture(GL_TEXTURE_2D, textures[if (pass == 0) 2 else 3])
-                glUniform2f(glGetUniformLocation(dilate, "uStep"), if (pass == 0) 1.6f / RW else 0f, if (pass == 0) 0f else 1.6f / RH)
+                glUniform2f(glGetUniformLocation(dilate, "uStep"), if (pass == 0) GROW / 6 / aspect else 0f, if (pass == 0) 0f else GROW / 6)
                 f(dilate, "uSrcFlip", pass.toFloat())
                 glDrawArrays(GL_TRIANGLES, 0, 3)
             }
@@ -184,10 +185,17 @@ class Renderer(private val assets: AssetManager, private val onState: (String) -
         glViewport(vx, vy, vw, vh)
         glEnable(GL_BLEND)
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
+        glActiveTexture(GL_TEXTURE2)
+        glBindTexture(GL_TEXTURE_2D, textures[0])
+        glActiveTexture(GL_TEXTURE0)
         glBindTexture(GL_TEXTURE_2D, textures[4])
         val dispersing = frame.coverage < 1 && frame.plate == (frame.state != State.RESTORING)
         fun uniforms(p: Int) {
             sampler(p, "uRegion", 0)
+            sampler(p, "uVideo", 2)
+            sampler(p, "uPlate", 1)
+            v3(p, "uGain", s.gain)
+            f(p, "uReturning", if (frame.state == State.RESTORING) 1f else 0f)
             f(p, "uCoverage", frame.coverage.toFloat())
             f(p, "uTime", (now % 100_000) / 1000f)
             f(p, "uFull", if (hasMask) 0f else 1f)

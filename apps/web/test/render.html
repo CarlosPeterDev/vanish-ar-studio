@@ -3,16 +3,30 @@
 import { Renderer } from '/src/renderer.ts';
 import { effects } from '/src/effects.ts';
 import { demoScene } from '/src/demo.ts';
-const scene = demoScene();
+const tall = new URLSearchParams(location.search).has('tall');
+const [W, H] = tall ? [360, 640] : [640, 360];
+const scene = demoScene(W, H);
 const c = document.getElementById('c');
+c.width = W; c.height = H;
+let x0 = W, y0 = H, x1 = 0, y1 = 0;
+scene.mask.data.forEach((v, i) => { if (v > 127) { const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } });
+const box = [(x0 + x1) / 2 / W, (y0 + y1) / 2 / H, (x1 - x0) / 2 / W, (y1 - y0) / 2 / H];
+// Pixels further than 9% of the picture height from the person: an effect on the body should leave them alone.
+const reach = Math.round(H * 0.09);
+window.far = [];
+for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) {
+  let near = false;
+  for (let dy = -reach; dy <= reach && !near; dy += 6) for (let dx = -reach; dx <= reach; dx += 6) if (scene.mask.data[Math.min(H - 1, Math.max(0, y + dy)) * W + Math.min(W - 1, Math.max(0, x + dx))] > 127) { near = true; break; }
+  if (!near) window.far.push(((H - 1 - y) * W + x) * 4);   // readPixels rows start at the bottom
+}
 const r = new Renderer(c);
 r.setPlate(scene.room);
 window.effects = effects;
 window.shot = (id, coverage, plate, { lost = false, state = 'COVERING', time = 3, window = null, quality = 1 } = {}) => {
-  r.draw({ frame: { state, coverage, plate }, effect: effects.find((e) => e.id === id), time, video: scene.live, mask: lost ? null : scene.mask, gain: [1, 1, 1], box: [0.5, 0.6, 0.14, 0.4], window, quality });
+  r.draw({ frame: { state, coverage, plate }, effect: effects.find((e) => e.id === id), time, video: scene.live, mask: lost ? null : scene.mask, gain: [1, 1, 1], box, window, quality });
   const gl = c.getContext('webgl2');
-  const px = new Uint8Array(640 * 360 * 4);
-  gl.readPixels(0, 0, 640, 360, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const px = new Uint8Array(W * H * 4);
+  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
   return { px: Array.from(px), png: c.toDataURL(), error: gl.getError() };
 };
 window.ready = true;

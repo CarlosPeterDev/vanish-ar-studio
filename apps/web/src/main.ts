@@ -80,6 +80,7 @@ function analyse(now: number) {
   if (personFraction(m) > 0.01) {
     const b = subjectBox(m);
     if (b) box = mask ? box.map((v, i) => v * 0.5 + b[i] * 0.5) as typeof box : b;
+    if (mask && mask.data.length === next.data.length) for (let i = 0; i < next.data.length; i++) next.data[i] = Math.max(next.data[i], mask.data[i] * 0.55);
     mask = next;
   }
   if (platePixels) {
