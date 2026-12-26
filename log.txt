@@ -1,0 +1,57 @@
+--------- beginning of main
+12-26 19:14:09.189  2303  2413 I VanishARTest: SEGMENT_FAIL com.google.mediapipe.tasks.vision.imagesegmenter.ImageSegmenter
+12-26 19:14:09.198  2303  2413 I VanishARTest: HANDS_FAIL com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+12-26 19:14:09.303  2303  2346 I VanishARTest: SHADERS_OK bats
+12-26 19:14:09.319  2303  2346 I VanishARTest: SHADERS_OK portal
+12-26 19:14:09.349  2303  2346 I VanishARTest: SHADERS_OK embers
+12-26 19:14:09.367  2303  2346 I VanishARTest: SHADERS_OK smoke
+12-26 19:14:09.386  2303  2346 I VanishARTest: SHADERS_OK lightning
+12-26 19:14:09.392  2303  2346 I VanishARTest: SHADERS_OK pixels
+12-26 19:14:09.397  2303  2346 I VanishARTest: SHADERS_OK void
+12-26 19:14:09.400  2303  2346 I VanishARTest: SHADERS_OK window
+12-26 19:14:09.400  2303  2346 I VanishARTest: SHADERS_OK instant
+--------- beginning of crash
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: FATAL EXCEPTION: pool-2-thread-1
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: Process: com.carlospeter.vanishar.dev, PID: 2303
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: java.lang.NoClassDefFoundError: com.google.mediapipe.tasks.vision.imagesegmenter.ImageSegmenter
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision.segmenter_delegate$lambda$0$0(Vision.kt:28)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision.$r8$lambda$wynTgI7NfKhJPzDqp7pXrz8Fy4k(Unknown Source:0)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision$$ExternalSyntheticLambda3.invoke(D8$$SyntheticClass:0)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.VisionKt.gpuThenCpu(Vision.kt:19)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.VisionKt.access$gpuThenCpu(Vision.kt:1)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision.segmenter_delegate$lambda$0(Vision.kt:27)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision.$r8$lambda$Nkf1gMR4oBx7HYDce9EKbBK6oJY(Unknown Source:0)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision$$ExternalSyntheticLambda1.invoke(D8$$SyntheticClass:0)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at kotlin.SynchronizedLazyImpl.getValue(LazyJVM.kt:86)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision.getSegmenter(Vision.kt:26)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision.segment(Vision.kt:49)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.MainActivity.findPerson(MainActivity.kt:297)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.MainActivity.analyse(MainActivity.kt:272)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.MainActivity.startCamera$lambda$0$0(MainActivity.kt:246)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.MainActivity.$r8$lambda$T6-DGn6ptpunlOpo9iDXe465Gzs(Unknown Source:0)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.MainActivity$$ExternalSyntheticLambda30.analyze(D8$$SyntheticClass:0)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at androidx.camera.core.ImageAnalysis.lambda$setAnalyzer$3(ImageAnalysis.java:573)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at androidx.camera.core.ImageAnalysis$$ExternalSyntheticLambda4.analyze(D8$$SyntheticClass:0)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at androidx.camera.core.ImageAnalysisAbstractAnalyzer.lambda$analyzeImage$0$androidx-camera-core-ImageAnalysisAbstractAnalyzer(ImageAnalysisAbstractAnalyzer.java:284)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at androidx.camera.core.ImageAnalysisAbstractAnalyzer$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: Caused by: java.lang.UnsatisfiedLinkError: dlopen failed: library "libmediapipe_tasks_vision_jni.so" not found
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at java.lang.Runtime.loadLibrary0(Runtime.java:1082)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at java.lang.Runtime.loadLibrary0(Runtime.java:1003)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at java.lang.System.loadLibrary(System.java:1661)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.google.mediapipe.tasks.vision.imagesegmenter.ImageSegmenter.<clinit>(ImageSegmenter.java:97)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision.segmenter_delegate$lambda$0$0(Vision.kt:28)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision.$r8$lambda$wynTgI7NfKhJPzDqp7pXrz8Fy4k(Unknown Source:0)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision$$ExternalSyntheticLambda3.invoke(D8$$SyntheticClass:0)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.VisionKt.gpuThenCpu(Vision.kt:19)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.VisionKt.access$gpuThenCpu(Vision.kt:1)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision.segmenter_delegate$lambda$0(Vision.kt:27)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision.$r8$lambda$Nkf1gMR4oBx7HYDce9EKbBK6oJY(Unknown Source:0)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision$$ExternalSyntheticLambda1.invoke(D8$$SyntheticClass:0)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at kotlin.SynchronizedLazyImpl.getValue(LazyJVM.kt:86)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision.getSegmenter(Vision.kt:26)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.Vision.segment(Vision.kt:49)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	at com.carlospeter.vanishar.MainActivity.analyse(MainActivity.kt:269)
+12-26 19:14:09.774  2303  2413 E AndroidRuntime: 	... 10 more
