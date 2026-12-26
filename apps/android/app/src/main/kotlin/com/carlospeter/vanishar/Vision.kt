@@ -16,29 +16,30 @@ import java.nio.ByteOrder
 
 class Mask(val data: ByteArray, val width: Int, val height: Int)
 
-private fun <T> gpuThenCpu(make: (Delegate) -> T): T = runCatching { make(Delegate.GPU) }.getOrElse { make(Delegate.CPU) }
-
-/** Both models ship inside the app, so nothing is sent anywhere and no network is needed. Use from one thread. */
+/**
+ * Both models ship inside the app, so no network is needed. Use from one thread.
+ * CPU only: the GPU delegate can load and then fail on the first frame, and these models are small.
+ */
 class Vision(private val context: Context) {
     private var time = 0L
     private fun stamp(now: Long): Long { time = maxOf(time + 1, now); return time }
 
     private val segmenter by lazy {
-        gpuThenCpu { delegate ->
+        run {
             ImageSegmenter.createFromOptions(
                 context,
                 ImageSegmenter.ImageSegmenterOptions.builder()
-                    .setBaseOptions(BaseOptions.builder().setModelAssetPath("models/selfie_segmenter.tflite").setDelegate(delegate).build())
+                    .setBaseOptions(BaseOptions.builder().setModelAssetPath("models/selfie_segmenter.tflite").setDelegate(Delegate.CPU).build())
                     .setRunningMode(RunningMode.VIDEO).setOutputConfidenceMasks(true).setOutputCategoryMask(false).build(),
             )
         }
     }
     private val landmarker by lazy {
-        gpuThenCpu { delegate ->
+        run {
             HandLandmarker.createFromOptions(
                 context,
                 HandLandmarker.HandLandmarkerOptions.builder()
-                    .setBaseOptions(BaseOptions.builder().setModelAssetPath("models/hand_landmarker.task").setDelegate(delegate).build())
+                    .setBaseOptions(BaseOptions.builder().setModelAssetPath("models/hand_landmarker.task").setDelegate(Delegate.CPU).build())
                     .setRunningMode(RunningMode.VIDEO).setNumHands(2).build(),
             )
         }
