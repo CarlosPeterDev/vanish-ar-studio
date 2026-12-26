@@ -58,6 +58,8 @@ jobs:
       - run: npm ci
       - run: node scripts/fetch-models.mjs apps/web/public/models
       - run: npm run build
+      - shell: pwsh
+        run: ci/build-camera.ps1
       - shell: bash
         working-directory: apps/windows
         run: |

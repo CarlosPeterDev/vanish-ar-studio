@@ -7,9 +7,12 @@
   "author": "CarlosPeterDev",
   "main": "dist/main.cjs",
   "scripts": {
-    "bundle": "esbuild src/main.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/main.cjs",
+    "bundle": "esbuild src/main.ts src/preload.ts --bundle --platform=node --format=cjs --external:electron --external:koffi --outdir=dist --out-extension:.js=.cjs",
     "smoke": "npm run bundle && electron . --smoke",
     "dist": "npm run bundle && electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1"
   },
   "devDependencies": {
     "electron": "^45.8.2",
@@ -20,12 +23,12 @@
     "appId": "com.carlospeter.vanishar",
     "productName": "VanishAR",
     "files": ["dist/**", "package.json"],
-    "extraResources": [{ "from": "../web/dist", "to": "web" }],
+    "extraResources": [{ "from": "../web/dist", "to": "web" }, { "from": "camera", "to": "camera" }],
     "directories": { "output": "release", "buildResources": "build" },
     "win": { "icon": "build/icon.ico", "target": ["nsis"] },
     "nsis": {
       "oneClick": false,
-      "perMachine": false,
+      "perMachine": true,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,

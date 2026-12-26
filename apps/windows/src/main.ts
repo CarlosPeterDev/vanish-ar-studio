@@ -3,9 +3,12 @@ import { app, BrowserWindow, globalShortcut, Menu, net, protocol, session } from
 import { writeFileSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { startCamera } from './camera';
 import { autoCheck, checkForUpdates, setAutoCheck } from './updater';
 
 const smoke = process.argv.includes('--smoke');
+// CI: show the demo scene, then vanish, holding each long enough for another program to read the camera.
+const cameraTest = process.argv.includes('--camera-test');
 const web = app.isPackaged ? join(process.resourcesPath, 'web') : join(__dirname, '..', '..', 'web', 'dist');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -59,6 +62,21 @@ async function smokeTest() {
   console.log('SMOKE OK');
 }
 
+async function runCameraTest() {
+  const run = (js: string) => win.webContents.executeJavaScript(js);
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  await pause(5000);
+  await run("document.getElementById('capture').click()");
+  await pause(3000);
+  await run("document.querySelector('#confirm button[value=use]').click()");
+  console.log('READY');
+  await pause(30_000);
+  await run("document.getElementById('vanish').click()");
+  await pause(6000);
+  console.log('GONE ' + await run("document.getElementById('state').textContent"));
+  await pause(30_000);
+}
+
 app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => globalShortcut.unregisterAll());
@@ -71,14 +89,20 @@ void app.whenReady().then(async () => {
   });
   // Only our own pages may use the camera, and nothing else may be asked for.
   session.defaultSession.setPermissionRequestHandler((wc, permission, done) => done(permission === 'media' && wc.getURL().startsWith('app://')));
-  win = new BrowserWindow({ width: 1100, height: 850, backgroundColor: '#0b0a12', title: 'VanishAR', webPreferences: { backgroundThrottling: false } });
+  const camera = startCamera();
+  if (cameraTest) console.log('CAMERA ' + camera);
+  win = new BrowserWindow({
+    width: 1100, height: 850, backgroundColor: '#0b0a12', title: 'VanishAR',
+    webPreferences: { backgroundThrottling: false, preload: join(__dirname, 'preload.cjs') },
+  });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) e.preventDefault(); });
   menu();
   // Hotkeys work even while another app (a video call, OBS) has focus.
-  if (!smoke) for (const [keys, id] of [['Ctrl+Alt+V', 'vanish'], ['Ctrl+Alt+R', 'restore'], ['Ctrl+Alt+C', 'countdown']]) globalShortcut.register(keys, () => click(id));
-  await win.loadURL(`app://vanishar/index.html${smoke ? '?demo' : ''}`);
-  if (smoke) {
+  if (!smoke && !cameraTest) for (const [keys, id] of [['Ctrl+Alt+V', 'vanish'], ['Ctrl+Alt+R', 'restore'], ['Ctrl+Alt+C', 'countdown']]) globalShortcut.register(keys, () => click(id));
+  await win.loadURL(`app://vanishar/index.html${smoke || cameraTest ? '?demo' : ''}`);
+  if (cameraTest) { await runCameraTest(); app.exit(0); }
+  else if (smoke) {
     try { await smokeTest(); app.exit(0); } catch (e) { console.error('SMOKE FAIL', (e as Error).message); app.exit(1); }
   } else setTimeout(() => void checkForUpdates(win, false), 4000);
 });

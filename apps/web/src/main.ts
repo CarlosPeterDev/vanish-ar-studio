@@ -6,6 +6,7 @@ import { effects } from './effects';
 import { Renderer, type Mask } from './renderer';
 import { Hands, Segmenter } from './segmentation';
 import { demoScene } from './demo';
+import { feedVirtualCamera } from './virtualCamera';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const video = $<HTMLVideoElement>('video');
@@ -276,3 +277,5 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); machine
 document.addEventListener('visibilitychange', () => { if (document.hidden) { machine.suspend(); last = 0; } });
 if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('sw.js');
 void start();
+// While an effect or the hand window runs the canvas is on screen; otherwise the plain camera is.
+feedVirtualCamera(() => (stage.classList.contains('fx') ? canvas : source() as HTMLVideoElement));

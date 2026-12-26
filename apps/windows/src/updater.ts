@@ -1,8 +1,7 @@
 // The PhoneUse update flow for the desktop: tell, show what is new, download on request, verify, then ask before installing.
-import { app, BrowserWindow, dialog } from 'electron';
+import { app, BrowserWindow, dialog, shell } from 'electron';
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { checksumFor, findUpdate, RELEASES_URL, type Update } from '../../../packages/vfx-core/src/updates';
 
@@ -81,7 +80,8 @@ async function offer(win: BrowserWindow, update: Update) {
       buttons: ['Install now', 'Later'], defaultId: 0, cancelId: 1,
     });
     if (go.response !== 0) return;
-    spawn(installer, [], { detached: true, stdio: 'ignore' }).unref();
+    const problem = await shell.openPath(installer); // lets Windows ask for administrator rights
+    if (problem) throw new Error(problem);
     app.quit();
   } finally {
     if (!win.isDestroyed()) { win.setProgressBar(-1); win.setTitle(title); win.off('closed', cancel); }

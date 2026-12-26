@@ -2,7 +2,7 @@ name: Windows CI
 on:
   push:
     branches: [main]
-    paths: ['apps/windows/**', 'apps/web/**', 'packages/vfx-core/**', '.github/workflows/windows.yml']
+    paths: ['apps/windows/**', 'apps/web/**', 'packages/vfx-core/**', 'ci/**', '.github/workflows/windows.yml']
   pull_request:
     paths: ['apps/windows/**', 'apps/web/**', 'packages/vfx-core/**']
   workflow_dispatch:
@@ -11,6 +11,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -18,6 +20,9 @@ jobs:
       - run: npm ci
       - run: node scripts/fetch-models.mjs apps/web/public/models
       - run: npm run build
+      - name: Build VanishAR Camera
+        shell: pwsh
+        run: ci/build-camera.ps1
       - run: npm ci
         working-directory: apps/windows
       - run: npm run dist
@@ -30,19 +35,19 @@ jobs:
           if (-not $p.WaitForExit(180000)) { $p.Kill(); Write-Output "::error::smoke test timed out"; exit 1 }
           Get-Content out.txt, err.txt
           if (-not (Select-String -Path out.txt -Pattern 'SMOKE OK' -Quiet)) { Get-Content err.txt | Select-String 'SMOKE FAIL' | ForEach-Object { Write-Output "::error::$_" }; exit 1 }
-      - name: Install and uninstall silently
+      - name: Install, read the virtual camera, uninstall
         shell: pwsh
         working-directory: apps/windows
-        run: |
-          $setup = Get-ChildItem release\VanishAR-Setup-*.exe | Select-Object -First 1
-          Start-Process $setup.FullName -ArgumentList '/S' -Wait
-          $dir = "$env:LOCALAPPDATA\Programs\vanishar-desktop"
-          if (-not (Test-Path "$dir\VanishAR.exe")) { $dir = "$env:LOCALAPPDATA\Programs\VanishAR" }
-          if (-not (Test-Path "$dir\VanishAR.exe")) { Write-Output "::error::installed app not found"; exit 1 }
-          Start-Process "$dir\Uninstall VanishAR.exe" -ArgumentList '/S' -Wait
-          Write-Output "::notice::Silent install and uninstall worked"
+        run: ../../ci/camera-test.ps1
       - uses: actions/upload-artifact@v5
         with: { name: windows-installer, path: apps/windows/release/VanishAR-Setup-*.exe }
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: windows-smoke, path: apps/windows/smoke.png }
+        with: { name: windows-smoke, path: 'apps/windows/*.png' }
+      - name: Keep the pictures
+        if: always() && github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          mkdir -p evidence && cp apps/windows/*.png evidence/ 2>/dev/null || exit 0
+          cd evidence && git init -q -b ci-evidence-windows && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Windows run ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-evidence-windows
