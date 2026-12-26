@@ -1,0 +1,17 @@
+<!doctype html><canvas id="c" width="640" height="360"></canvas>
+<script type="module">
+import { Renderer } from '/src/renderer.ts';
+import { demoScene } from '/src/demo.ts';
+const scene = demoScene();
+const c = document.getElementById('c');
+const r = new Renderer(c);
+r.setPlate(scene.room);
+window.shot = (coverage, plate, { lost = false, state = 'COVERING', time = 3 } = {}) => {
+  r.draw({ frame: { state, coverage, plate }, effect: 'bats', time, video: scene.live, mask: lost ? null : scene.mask, gain: [1, 1, 1], box: [0.5, 0.6, 0.14, 0.4] });
+  const gl = c.getContext('webgl2');
+  const px = new Uint8Array(640 * 360 * 4);
+  gl.readPixels(0, 0, 640, 360, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  return { px: Array.from(px), png: c.toDataURL(), error: gl.getError() };
+};
+window.ready = true;
+</script>

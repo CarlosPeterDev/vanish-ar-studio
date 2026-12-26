@@ -1,0 +1,18 @@
+{
+  "description": "Cross-platform conformance vectors. Every port (TS, Kotlin, C++) must pass them. Steps: ['vanish'] | ['restore'] | ['tick', ms] | ['suspend'].",
+  "timings": { "chargeMs": 300, "coverMs": 1000, "holdMs": 200, "revealMs": 800 },
+  "cooldownMs": 1500,
+  "vectors": [
+    { "name": "full vanish", "steps": [["vanish"],["tick",300],["tick",1000],["tick",200],["tick",800]], "expect": { "state": "VANISHED", "coverage": 0, "plate": true } },
+    { "name": "no swap before hold", "steps": [["vanish"],["tick",300],["tick",999]], "expect": { "state": "COVERING", "plate": false } },
+    { "name": "swap only at full coverage", "steps": [["vanish"],["tick",1300]], "expect": { "state": "COVERING", "coverage": 1, "plate": false } },
+    { "name": "swapped after hold", "steps": [["vanish"],["tick",1500]], "expect": { "state": "VANISHED", "coverage": 1, "plate": true } },
+    { "name": "full round trip", "steps": [["vanish"],["tick",2300],["restore"],["tick",2300]], "expect": { "state": "IDLE", "coverage": 0, "plate": false } },
+    { "name": "restore keeps plate until covered", "steps": [["vanish"],["tick",2300],["restore"],["tick",1300]], "expect": { "state": "RESTORING", "coverage": 1, "plate": true } },
+    { "name": "cancel while covering never swaps", "steps": [["vanish"],["tick",800],["restore"],["tick",2000]], "expect": { "state": "IDLE", "coverage": 0, "plate": false } },
+    { "name": "cancel a restore stays vanished", "steps": [["vanish"],["tick",2300],["restore"],["tick",800],["vanish"],["tick",2000]], "expect": { "state": "VANISHED", "coverage": 0, "plate": true } },
+    { "name": "repeated vanish ignored", "steps": [["vanish"],["tick",500],["vanish"],["tick",1800]], "expect": { "state": "VANISHED", "plate": true } },
+    { "name": "suspend before swap returns to idle", "steps": [["vanish"],["tick",900],["suspend"]], "expect": { "state": "IDLE", "coverage": 0, "plate": false } },
+    { "name": "suspend after swap stays vanished", "steps": [["vanish"],["tick",1600],["suspend"]], "expect": { "state": "VANISHED", "coverage": 0, "plate": true } }
+  ]
+}

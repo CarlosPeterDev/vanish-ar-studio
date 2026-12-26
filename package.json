@@ -1,0 +1,22 @@
+{
+  "name": "vanishar",
+  "version": "2.0.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/web"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p apps/web",
+    "test": "vitest run",
+    "build": "npm run build -w apps/web",
+    "test:render": "node apps/web/test/render.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

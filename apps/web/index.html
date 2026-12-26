@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VanishAR</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+  body { margin: 0; background: #0b0a12; color: #eee; display: grid; justify-items: center; gap: 12px; padding: 12px; }
+  #stage { position: relative; width: min(100%, 960px); aspect-ratio: 16 / 9; background: #000; transform: scaleX(-1); }
+  #stage > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #stage canvas, #stage.fx video { visibility: hidden; }
+  #stage.fx canvas { visibility: visible; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  button, select { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #4b3a70; background: #1b1530; color: inherit; }
+  dialog { background: #15111f; color: inherit; border: 1px solid #4b3a70; border-radius: 12px; max-width: 90vw; }
+  dialog img { width: 100%; transform: scaleX(-1); }
+</style>
+</head>
+<body>
+  <div id="stage"><video id="video" playsinline muted></video><canvas id="canvas"></canvas></div>
+  <nav>
+    <select id="effect" aria-label="Effect"></select>
+    <button id="countdown">Capture room in 5s</button>
+    <button id="capture">Capture now</button>
+    <button id="vanish">Vanish</button>
+    <button id="restore">Restore</button>
+  </nav>
+  <p><span id="status">Starting camera…</span> · <span id="state">IDLE</span></p>
+  <dialog id="confirm">
+    <form method="dialog">
+      <p>Is the room empty?</p>
+      <img id="preview" alt="Captured room">
+      <button value="use">Use this photo</button> <button value="">Retake</button>
+    </form>
+  </dialog>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

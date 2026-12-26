@@ -1,0 +1,1 @@
+{ "id": "bats", "name": "Bat Swarm", "coverage": "full", "timings": { "chargeMs": 250, "coverMs": 1100, "holdMs": 250, "revealMs": 900 } }
