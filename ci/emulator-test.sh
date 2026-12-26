@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Installs the debug app, drives every effect and records what the device reported.
+set -u
+mkdir -p evidence
+adb install -r -g apps/android/app/build/outputs/apk/github/debug/app-github-debug.apk
+adb logcat -c
+adb shell am start -n com.carlospeter.vanishar.dev/com.carlospeter.vanishar.MainActivity --ez autotest true
+sleep 8; adb exec-out screencap -p > evidence/1-idle.png
+for i in $(seq 1 60); do adb logcat -d -s VanishARTest | grep -q HANDS_ && break; sleep 2; done
+sleep 1; adb exec-out screencap -p > evidence/2-covering.png
+sleep 8; adb exec-out screencap -p > evidence/3-vanished.png
+adb logcat -d -s VanishARTest VanishAR AndroidRuntime > evidence/log.txt
+grep -E 'VanishARTest|FATAL|AndroidRuntime' evidence/log.txt | head -40 | while IFS= read -r l; do echo "::notice::${l:19}"; done
+! grep -qE 'SHADERS_FAIL|FATAL EXCEPTION' evidence/log.txt && grep -q 'SHADERS_OK bats' evidence/log.txt

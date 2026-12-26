@@ -1,0 +1,28 @@
+package com.carlospeter.vanishar
+
+import android.content.res.AssetManager
+import com.carlospeter.vanishar.core.Timings
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class Particles(val vert: String, val frag: String, val mesh: String, val count: Int, val minCount: Int, val additive: Boolean)
+data class Effect(val id: String, val name: String, val coverage: String, val timings: Timings, val cover: String?, val particles: Particles?) {
+    override fun toString() = name
+}
+
+fun AssetManager.text(path: String) = open(path).bufferedReader().use { it.readText() }
+
+fun loadEffects(assets: AssetManager): List<Effect> {
+    val ids = JSONArray(assets.text("effects/index.json"))
+    return (0 until ids.length()).map { i ->
+        val o = JSONObject(assets.text("effects/${ids.getString(i)}.json"))
+        val t = o.getJSONObject("timings")
+        val p = o.optJSONObject("particles")
+        Effect(
+            o.getString("id"), o.getString("name"), o.getString("coverage"),
+            Timings(t.getDouble("chargeMs"), t.getDouble("coverMs"), t.getDouble("holdMs"), t.getDouble("revealMs")),
+            if (o.has("cover")) o.getString("cover") else null,
+            p?.let { Particles(it.getString("vert"), it.getString("frag"), it.getString("mesh"), it.getInt("count"), it.optInt("minCount", 1), it.getString("blend") == "add") },
+        )
+    }
+}

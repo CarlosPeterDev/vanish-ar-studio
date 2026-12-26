@@ -7,3 +7,7 @@ test-output/
 *.pfx
 .env*
 apps/web/public/models/
+apps/android/**/build/
+apps/android/.gradle/
+apps/android/local.properties
+apps/android/app/src/main/assets/models/
