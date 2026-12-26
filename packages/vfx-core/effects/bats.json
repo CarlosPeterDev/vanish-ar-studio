@@ -1,1 +1,1 @@
-{ "id": "bats", "name": "Bat Swarm", "coverage": "full", "timings": { "chargeMs": 250, "coverMs": 1100, "holdMs": 250, "revealMs": 900 } }
+{ "id": "bats", "name": "Bat Swarm", "coverage": "full", "timings": { "chargeMs": 200, "coverMs": 900, "holdMs": 450, "revealMs": 800 }, "particles": { "vert": "bats.vert", "frag": "bats.frag", "mesh": "bat", "count": 1240, "minCount": 1080, "blend": "over" } }

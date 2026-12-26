@@ -1,0 +1,1 @@
+{ "id": "smoke", "name": "Shadow Smoke", "coverage": "full", "timings": { "chargeMs": 300, "coverMs": 1200, "holdMs": 300, "revealMs": 1300 }, "cover": "smoke.frag", "particles": { "vert": "smoke.vert", "frag": "puff.frag", "mesh": "quad", "count": 90, "blend": "over" } }

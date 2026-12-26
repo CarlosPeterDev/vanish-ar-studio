@@ -1,0 +1,4 @@
+{
+  "description": "Conformance vectors for the update check, shared by the desktop (TS) and Android (Kotlin) apps.",
+  "newer": [["2.0.1","2.0.0",true],["2.1.0","2.0.9",true],["2.0.0","2.0.0",false],["1.9.9","2.0.0",false],["2.0.0","2.0.0-dev.5",true],["2.0.0-dev.6","2.0.0-dev.5",true],["2.0.10","2.0.9",true],["2.0.0-dev.5","2.0.0",false]]
+}

@@ -1,0 +1,1 @@
+{ "id": "embers", "name": "Ember Cloak", "coverage": "full", "timings": { "chargeMs": 300, "coverMs": 1300, "holdMs": 250, "revealMs": 1200 }, "cover": "embers.frag", "particles": { "vert": "embers.vert", "frag": "spark.frag", "mesh": "quad", "count": 2600, "blend": "add" } }

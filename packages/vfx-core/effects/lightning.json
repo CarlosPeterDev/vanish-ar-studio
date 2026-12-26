@@ -1,0 +1,1 @@
+{ "id": "lightning", "name": "Arc Lightning", "coverage": "full", "timings": { "chargeMs": 350, "coverMs": 600, "holdMs": 200, "revealMs": 500 }, "cover": "lightning.frag", "particles": { "vert": "sparks.vert", "frag": "spark.frag", "mesh": "quad", "count": 400, "blend": "add" } }

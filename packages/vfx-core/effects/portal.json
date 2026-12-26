@@ -1,0 +1,1 @@
+{ "id": "portal", "name": "Mystic Portal", "coverage": "full", "timings": { "chargeMs": 350, "coverMs": 1100, "holdMs": 300, "revealMs": 900 }, "cover": "portal.frag", "particles": { "vert": "portal-sparks.vert", "frag": "spark.frag", "mesh": "quad", "count": 500, "blend": "add" } }

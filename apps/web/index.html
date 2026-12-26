@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VanishAR</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1b1030">
 <style>
   :root { color-scheme: dark; font-family: system-ui, sans-serif; }
   body { margin: 0; background: #0b0a12; color: #eee; display: grid; justify-items: center; gap: 12px; padding: 12px; }
@@ -25,6 +29,11 @@
     <button id="capture">Capture now</button>
     <button id="vanish">Vanish</button>
     <button id="restore">Restore</button>
+  </nav>
+  <nav>
+    <label>Quality <select id="quality"><option value="auto">Auto</option><option value="ultra-lite">Ultra-Lite</option><option value="balanced">Balanced</option><option value="cinematic">Cinematic</option></select></label>
+    <label><input type="checkbox" id="gestures"> Wave / clap gestures</label>
+    <label>Sensitivity <input type="range" id="sensitivity" min="0" max="1" step="0.1" value="0.5"></label>
   </nav>
   <p><span id="status">Starting camera…</span> · <span id="state">IDLE</span></p>
   <dialog id="confirm">

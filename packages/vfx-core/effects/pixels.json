@@ -1,0 +1,1 @@
+{ "id": "pixels", "name": "Pixel Teleport", "coverage": "full", "timings": { "chargeMs": 100, "coverMs": 900, "holdMs": 200, "revealMs": 900 }, "cover": "pixels.frag" }

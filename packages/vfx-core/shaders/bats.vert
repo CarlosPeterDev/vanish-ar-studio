@@ -1,29 +1,41 @@
-// Instanced, stateless flight: position is a pure function of (instance, time), so it is deterministic.
-precision highp float;
 layout(location = 0) in vec3 aPos;   // x, y, wing weight (0 body .. 1 tip)
-uniform float uTime, uCoverage, uDispersing, uAspect, uCount;
-uniform vec4 uBox;                   // subject centre.xy and half-size.zw, image uv
 out float vShade;
-float h(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
+out vec2 vLocal;
 void main() {
   float id = float(gl_InstanceID);
-  float a = h(id + 1.0), b = h(id + 2.0), c = h(id + 3.0), d = h(id + 4.0);
-  // Home position: a sunflower spread over the subject box, so coverage is even.
-  float r = sqrt((id + 0.5) / uCount), th = id * 2.39996 + uTime * (0.5 + a) * (b > 0.5 ? 1.0 : -1.0);
-  vec2 home = uBox.xy + vec2(cos(th), sin(th)) * r * uBox.zw * 1.15;
-  home += vec2(sin(uTime * (2.0 + c * 3.0) + a * 6.28), cos(uTime * (2.4 + d * 2.0) + b * 6.28)) * 0.035;
-  float ang = c * 6.28318 + (uTime * 0.3);
-  vec2 away = uBox.xy + vec2(cos(ang), sin(ang) * 0.8 - 0.25 * d) * (1.25 + 0.5 * a);
-  float t = smoothstep(a * 0.35, 0.65 + a * 0.35, uCoverage);
-  vec2 bend = vec2(-sin(ang), cos(ang)) * sin(t * 3.14159) * (0.18 + 0.2 * b) * (uDispersing > 0.5 ? -1.0 : 1.0);
+  float a = rnd(id + 1.0), b = rnd(id + 2.0), c = rnd(id + 3.0), d = rnd(id + 4.0);
+  // The flock: a grid of bats racing sideways across the subject. Even spacing keeps it gap-free at any speed.
+  const float COLS = 9.0, ROWS = 30.0, LAYERS = 4.0;
+  float cell = floor(id / LAYERS), layer = mod(id, LAYERS);
+  float col = mod(cell, COLS), row = floor(cell / COLS);
+  bool stray = row >= ROWS;                       // the rest buzz freely around the flock
+  vec2 halfBox = uBox.zw + vec2(0.11 / uAspect, 0.08);
+  float dir = mod(row + layer, 2.0) < 1.0 ? 1.0 : -1.0;
+  float speed = 0.55 + 0.75 * rnd(row * 7.0 + layer);
+  float x = fract((col + layer / LAYERS) / COLS + dir * uTime * speed);
+  vec2 cellSize = 2.0 * halfBox * vec2(uAspect / COLS, 1.0 / ROWS);   // in picture-height units
+  vec2 home = uBox.xy - halfBox + 2.0 * halfBox * vec2(x, (row + 0.5 + layer / LAYERS - 0.5) / ROWS);
+  home.y += 0.014 * sin(x * 11.0 + uTime * 9.0 + row * 0.7 + layer);
+  float size = clamp(max(cellSize.y * 2.3, cellSize.x * 1.1), 0.055, 0.2) * (0.85 + 0.4 * d);
+  if (stray) {
+    float th = a * 6.2831 + uTime * (2.5 + 3.0 * b) * (c > 0.5 ? 1.0 : -1.0);
+    home = uBox.xy + vec2(cos(th), sin(th * 1.3)) * halfBox * (1.1 + 0.9 * d);
+    size = 0.03 + 0.05 * c;
+  }
+  // Fly in from off screen on a curved path; fly out the other way while dispersing.
+  float ang = c * 6.2831;
+  vec2 away = uBox.xy + vec2(cos(ang), sin(ang) * 0.8 - 0.3 * d) * (1.3 + 0.5 * a);
+  float t = smoothstep(a * 0.4, 0.6 + a * 0.4, uCoverage);
+  vec2 bend = vec2(-sin(ang), cos(ang)) * sin(t * 3.14159) * (0.2 + 0.25 * b) * (uDispersing > 0.5 ? -1.0 : 1.0);
   vec2 centre = mix(away, home, t) + bend;
-  float size = (0.045 + 0.075 * d * d) * (0.75 + 0.45 * t);
-  float flap = sin(uTime * (13.0 + 9.0 * b) + a * 6.28);
+  // Only the part of the grid that lies over the person forms the swarm.
+  if (!stray) size *= smoothstep(0.02, 0.25, region(clamp(home, 0.0, 1.0)));
+  float flap = sin(uTime * (22.0 + 14.0 * b) + a * 6.28);
   float w = aPos.z;
-  vec2 v = vec2(aPos.x * (1.0 - 0.28 * w * abs(flap)), aPos.y - flap * w * w * 0.55);
-  float roll = sin(uTime * 1.7 + c * 6.28) * 0.35;
+  vec2 v = vec2(aPos.x * (1.0 - 0.18 * w * abs(flap)), aPos.y - flap * w * w * 0.5);
+  float roll = sin(uTime * 4.0 + c * 6.28) * 0.3 + (stray ? 0.0 : -0.18 * dir);
   v = mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * v;
-  vec2 uv = centre + v * size * vec2(1.0 / uAspect, 1.0);
+  vLocal = aPos.xy;
   vShade = d;
-  gl_Position = vec4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0);
+  gl_Position = vec4(toClip(centre + v * size * vec2(1.0 / uAspect, 1.0)), 0.0, 1.0);
 }

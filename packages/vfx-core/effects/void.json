@@ -1,0 +1,1 @@
+{ "id": "void", "name": "Cosmic Void", "coverage": "full", "timings": { "chargeMs": 300, "coverMs": 1100, "holdMs": 300, "revealMs": 1000 }, "cover": "void.frag" }

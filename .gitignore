@@ -6,3 +6,4 @@ test-output/
 *.jks
 *.pfx
 .env*
+apps/web/public/models/
