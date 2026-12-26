@@ -279,7 +279,7 @@ class MainActivity : ComponentActivity() {
                     detector.update(lastHands, now)?.let { g -> ui.post { onGesture(g) } }
                 }
             }
-        } catch (x: Exception) {
+        } catch (x: Throwable) { // a missing native library is an Error, not an Exception
             Log.e("VanishAR", "tracking", x)
             lastMask = null // the renderer covers the whole picture when there is no mask
             ui.post { status.text = "Tracking is not available: ${x.message}" }

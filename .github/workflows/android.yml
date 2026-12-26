@@ -41,9 +41,10 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          arch: x86_64
-          profile: pixel_6
+          # MediaPipe ships arm and 32-bit x86 libraries but no x86_64 one.
+          api-level: 30
+          arch: x86
+          profile: pixel_4
           emulator-options: -no-window -gpu swiftshader_indirect -no-audio -camera-front emulated -camera-back emulated
           script: ci/emulator-test.sh
       - name: Keep the screenshots
