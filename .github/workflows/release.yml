@@ -1,0 +1,91 @@
+name: Release
+# Stable releases: push a tag like v2.0.0 (or run this by hand with a version). Test builds: run by hand, leave the version empty.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Stable version such as 2.0.0. Leave empty for a test (pre-release) build.'
+        required: false
+permissions:
+  contents: read
+env:
+  WANTED: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: node scripts/fetch-models.mjs apps/android/app/src/main/assets/models
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: debug-keystore-v1 }
+      - name: Build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cd apps/android
+          if [ -z "$WANTED" ]; then
+            ../../ci/annotate.sh ./gradlew assembleGithubDebug
+            cp app/build/outputs/apk/github/debug/*.apk "$GITHUB_WORKSPACE/out/VanishAR-test-debug.apk"
+          else
+            if [ -z "$KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+              echo "::error::A stable release needs the four ANDROID_ signing secrets (see docs/RELEASING.md)."; exit 1
+            fi
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore" VERSION_NAME="$WANTED"
+            ../../ci/annotate.sh ./gradlew testGithubReleaseUnitTest assembleGithubRelease bundlePlayRelease
+            cp app/build/outputs/apk/github/release/*.apk "$GITHUB_WORKSPACE/out/VanishAR-${WANTED#v}.apk"
+            cp app/build/outputs/bundle/playRelease/*.aab "$GITHUB_WORKSPACE/out/VanishAR-${WANTED#v}-play.aab"
+          fi
+      - uses: actions/upload-artifact@v5
+        with: { name: release-android, path: out/* }
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node scripts/fetch-models.mjs apps/web/public/models
+      - run: npm run build
+      - shell: bash
+        working-directory: apps/windows
+        run: |
+          npm ci
+          if [ -n "$WANTED" ]; then npm version "${WANTED#v}" --no-git-tag-version --allow-same-version; fi
+          npm run dist
+      - uses: actions/upload-artifact@v5
+        with: { name: release-windows, path: apps/windows/release/VanishAR-Setup-*.exe }
+  publish:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { pattern: release-*, merge-multiple: true, path: out }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd out && sha256sum * > SHA256SUMS.txt)
+          if [ -z "$WANTED" ]; then
+            gh release delete test-build --yes --cleanup-tag 2>/dev/null || true
+            gh release create test-build out/* --target "$GITHUB_SHA" --prerelease --title "Test build (not for publishing)" \
+              --notes "Debug-signed test build of $GITHUB_SHA. Not a production release; the apps' updaters ignore it."
+          else
+            v="${WANTED#v}"
+            awk -v v="## $v" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+            grep -q "What's new:" notes.md && grep -q "Fixed:" notes.md || { echo "::error::CHANGELOG.md needs a '## $v' section with What's new: and Fixed:"; exit 1; }
+            gh release create "v$v" out/* --target "$GITHUB_SHA" --title "VanishAR $v" --notes-file notes.md
+          fi

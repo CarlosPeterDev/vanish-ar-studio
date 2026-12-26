@@ -11,3 +11,6 @@ apps/android/**/build/
 apps/android/.gradle/
 apps/android/local.properties
 apps/android/app/src/main/assets/models/
+apps/windows/release/
+apps/windows/dist/
+apps/windows/smoke.png

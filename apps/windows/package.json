@@ -1,0 +1,36 @@
+{
+  "name": "vanishar-desktop",
+  "productName": "VanishAR",
+  "version": "2.0.0",
+  "private": true,
+  "description": "VanishAR for Windows",
+  "author": "CarlosPeterDev",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "bundle": "esbuild src/main.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/main.cjs",
+    "smoke": "npm run bundle && electron . --smoke",
+    "dist": "npm run bundle && electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  },
+  "build": {
+    "appId": "com.carlospeter.vanishar",
+    "productName": "VanishAR",
+    "files": ["dist/**", "package.json"],
+    "extraResources": [{ "from": "../web/dist", "to": "web" }],
+    "directories": { "output": "release", "buildResources": "build" },
+    "win": { "icon": "build/icon.ico", "target": ["nsis"] },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "include": "build/installer.nsh",
+      "artifactName": "VanishAR-Setup-${version}.exe"
+    }
+  }
+}

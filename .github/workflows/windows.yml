@@ -1,0 +1,48 @@
+name: Windows CI
+on:
+  push:
+    branches: [main]
+    paths: ['apps/windows/**', 'apps/web/**', 'packages/vfx-core/**', '.github/workflows/windows.yml']
+  pull_request:
+    paths: ['apps/windows/**', 'apps/web/**', 'packages/vfx-core/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node scripts/fetch-models.mjs apps/web/public/models
+      - run: npm run build
+      - run: npm ci
+        working-directory: apps/windows
+      - run: npm run dist
+        working-directory: apps/windows
+      - name: Start the packaged app and run one vanish
+        shell: pwsh
+        working-directory: apps/windows
+        run: |
+          $p = Start-Process -FilePath "release\win-unpacked\VanishAR.exe" -ArgumentList '--smoke','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-gl=angle' -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); Write-Output "::error::smoke test timed out"; exit 1 }
+          Get-Content out.txt, err.txt
+          if (-not (Select-String -Path out.txt -Pattern 'SMOKE OK' -Quiet)) { Get-Content err.txt | Select-String 'SMOKE FAIL' | ForEach-Object { Write-Output "::error::$_" }; exit 1 }
+      - name: Install and uninstall silently
+        shell: pwsh
+        working-directory: apps/windows
+        run: |
+          $setup = Get-ChildItem release\VanishAR-Setup-*.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $dir = "$env:LOCALAPPDATA\Programs\vanishar-desktop"
+          if (-not (Test-Path "$dir\VanishAR.exe")) { $dir = "$env:LOCALAPPDATA\Programs\VanishAR" }
+          if (-not (Test-Path "$dir\VanishAR.exe")) { Write-Output "::error::installed app not found"; exit 1 }
+          Start-Process "$dir\Uninstall VanishAR.exe" -ArgumentList '/S' -Wait
+          Write-Output "::notice::Silent install and uninstall worked"
+      - uses: actions/upload-artifact@v5
+        with: { name: windows-installer, path: apps/windows/release/VanishAR-Setup-*.exe }
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: windows-smoke, path: apps/windows/smoke.png }
