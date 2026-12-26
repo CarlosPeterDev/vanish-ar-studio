@@ -350,6 +350,7 @@ class MainActivity : ComponentActivity() {
                 camera.execute {
                     val shot = renderer.shot?.image ?: return@execute
                     val seg = runCatching { vision.segment(shot, SystemClock.elapsedRealtime()) }
+                    seg.exceptionOrNull()?.let { x -> generateSequence(x) { it.cause }.forEach { Log.i("VanishARTest", "CAUSE $it | ${it.stackTrace.take(3).joinToString()}") } }
                     Log.i("VanishARTest", if (seg.isSuccess) "SEGMENT_OK ${seg.getOrNull()?.width}" else "SEGMENT_FAIL ${seg.exceptionOrNull()?.message}")
                     val hands = runCatching { vision.hands(shot, SystemClock.elapsedRealtime()) }
                     Log.i("VanishARTest", if (hands.isSuccess) "HANDS_OK" else "HANDS_FAIL ${hands.exceptionOrNull()?.message}")
