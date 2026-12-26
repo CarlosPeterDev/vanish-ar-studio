@@ -2,7 +2,7 @@
 # Installs the debug app, drives every effect and records what the device reported.
 set -u
 mkdir -p evidence
-adb install -r -g apps/android/app/build/outputs/apk/github/debug/app-github-debug.apk
+adb install -r -g --abi arm64-v8a apps/android/app/build/outputs/apk/github/debug/app-github-debug.apk
 adb logcat -c
 adb shell am start -n com.carlospeter.vanishar.dev/com.carlospeter.vanishar.MainActivity --ez autotest true
 sleep 8; adb exec-out screencap -p > evidence/1-idle.png
