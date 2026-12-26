@@ -2,7 +2,8 @@
 
 Point a camera at yourself, photograph the empty room, then vanish behind an effect.
 
-Apps for **Android**, **Windows** and the **web**, sharing the same effects. Everything runs on your device.
+Apps for **Android**, **Windows** and the **web**, sharing the same effects. Camera pictures are processed on your device and are not uploaded.
+Google's MediaPipe library, used to find the person, says it can send Google usage and performance metrics.
 
 **No stable release yet.** See [docs/RELEASING.md](docs/RELEASING.md). The old one-file web app is unchanged in the
 [`legacy-web-v1`](../../tree/legacy-web-v1) branch.
@@ -26,7 +27,8 @@ Hotkeys: `Ctrl+Alt+V` vanish, `Ctrl+Alt+R` restore, `Ctrl+Alt+C` capture the roo
 |---|---|
 | Shared logic (TypeScript and Kotlin against the same vectors) | Unit tested |
 | Web effects: the swap stays hidden | Pixel tested on a synthetic scene |
-| Android app | Built and started on an emulator in CI |
+| Android app | CI builds it, compiles every effect and runs one vanish on an emulator |
+| Android person and hand tracking | **Not tested**: the models cannot run on the CI emulator |
 | Windows app | CI starts the packaged app, runs one vanish on a demo scene, installs and uninstalls it |
 | Real person on a real camera, speed on real devices, hand gestures | **Not tested** |
 | Upgrading from one release to the next | **Not tested** (needs two stable releases) |

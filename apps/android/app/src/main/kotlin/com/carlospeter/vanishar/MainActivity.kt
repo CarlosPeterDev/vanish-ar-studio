@@ -206,7 +206,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun confirmPlate(shot: Bitmap, personSeen: Boolean) {
-        if (isFinishing || isDestroyed || isAutotest()) return
+        if (isFinishing || isDestroyed) return
         if (personSeen) { status.text = "Someone is still in the picture. Your previous room photo was kept."; return }
         val preview = ImageView(this).apply { setImageBitmap(shot); adjustViewBounds = true; maxHeight = dp(420) }
         AlertDialog.Builder(this)
@@ -265,15 +265,17 @@ class MainActivity : ComponentActivity() {
         val now = SystemClock.elapsedRealtime()
         val e = effect
         try {
-            if (captureRequested) {
+            if (noModels()) {
+                captureRequested = false
+            } else if (captureRequested) {
                 captureRequested = false
                 val person = runCatching { vision.segment(image, now)?.let { Plate.personFraction(it.data) > 0.01 } }.getOrNull() == true
                 ui.post { confirmPlate(image, person) }
             }
-            if (renderer.needMask && frames++ % renderer.governor.tier.inferEvery == 0) findPerson(image, now)
+            if (!noModels() && renderer.needMask && frames++ % renderer.governor.tier.inferEvery == 0) findPerson(image, now)
             if (!renderer.needMask) lastMask = null
             val wantsHands = e != null && (e.coverage == "window" || e.id == "portal" && renderer.needMask)
-            if ((wantsHands || gestures) && now - handsAt >= if (wantsHands) 30 else 100) {
+            if (!noModels() && (wantsHands || gestures) && now - handsAt >= if (wantsHands) 30 else 100) {
                 handsAt = now
                 lastHands = vision.hands(image, now)
                 if (gestures && e?.coverage != "window") {
@@ -335,32 +337,25 @@ class MainActivity : ComponentActivity() {
     // Debug builds only: drives every effect for the emulator test (see .github/workflows/android.yml).
     private fun isAutotest() = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 && intent.getBooleanExtra("autotest", false)
 
+    // The CI emulator has no x86_64 MediaPipe library, so its test runs without the two models.
+    private fun noModels() = isAutotest()
+
     override fun onPostCreate(savedInstanceState: Bundle?) {
         super.onPostCreate(savedInstanceState)
         if (!isAutotest()) return
         ui.postDelayed({
-            captureRequested = true
             ui.postDelayed({
-                // The emulator has no real person: the dialog is dismissed and the frame used as the room.
+                // The emulator has no real person: the current frame is used as the room.
                 view.queueEvent {
                     for (e in effects) {
                         val r = runCatching { renderer.prepare(e) }
                         Log.i("VanishARTest", if (r.isSuccess) "SHADERS_OK ${e.id}" else "SHADERS_FAIL ${e.id} ${r.exceptionOrNull()?.message}")
                     }
                 }
-                camera.execute {
-                    val shot = renderer.shot?.image ?: return@execute
-                    val seg = runCatching { vision.segment(shot, SystemClock.elapsedRealtime()) }
-                    seg.exceptionOrNull()?.let { x -> generateSequence(x) { it.cause }.forEach { Log.i("VanishARTest", "CAUSE $it | ${it.stackTrace.take(3).joinToString()}") } }
-                    Log.i("VanishARTest", if (seg.isSuccess) "SEGMENT_OK ${seg.getOrNull()?.width}" else "SEGMENT_FAIL ${seg.exceptionOrNull()?.message}")
-                    val hands = runCatching { vision.hands(shot, SystemClock.elapsedRealtime()) }
-                    Log.i("VanishARTest", if (hands.isSuccess) "HANDS_OK" else "HANDS_FAIL ${hands.exceptionOrNull()?.message}")
-                    ui.post {
-                        usePlate(shot)
-                        ui.postDelayed({ toggle() }, 500)
-                        ui.postDelayed({ Log.i("VanishARTest", "STATE $state") }, 6000)
-                    }
-                }
+                val shot = renderer.shot?.image ?: return@postDelayed
+                usePlate(shot)
+                ui.postDelayed({ toggle() }, 500)
+                ui.postDelayed({ Log.i("VanishARTest", "STATE $state") }, 6000)
             }, 3000)
         }, 5000)
     }

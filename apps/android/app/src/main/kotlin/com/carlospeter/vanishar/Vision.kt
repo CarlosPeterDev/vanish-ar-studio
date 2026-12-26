@@ -17,7 +17,7 @@ import java.nio.ByteOrder
 class Mask(val data: ByteArray, val width: Int, val height: Int)
 
 /**
- * Both models ship inside the app, so no network is needed. Use from one thread.
+ * Both models ship inside the app and pictures stay on the device. Use from one thread.
  * CPU only: the GPU delegate can load and then fail on the first frame, and these models are small.
  */
 class Vision(private val context: Context) {
