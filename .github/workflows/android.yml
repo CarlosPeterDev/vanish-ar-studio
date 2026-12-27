@@ -19,9 +19,6 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: node scripts/fetch-models.mjs apps/android/app/src/main/assets/models
-      # One debug key, kept in the Actions cache, so a newer test build installs over an older one.
-      - uses: actions/cache@v4
-        with: { path: ~/.android/debug.keystore, key: debug-keystore-v1 }
       - name: Test and build
         run: ../../ci/annotate.sh ./gradlew testGithubDebugUnitTest assembleGithubDebug compilePlayDebugKotlin --stacktrace
         working-directory: apps/android

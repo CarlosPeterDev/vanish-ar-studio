@@ -1,6 +1,6 @@
 import {
-  Cooldown, GestureDetector, Governor, TIERS, TransitionMachine, handWindow, lightingGain, personFraction, sceneMismatch,
-  type EffectManifest, type Frame, type Gesture, type Hand, type Tier,
+  Cooldown, GestureDetector, Governor, TIERS, TransitionMachine, buildPlate, handWindow, lightingGain, palm, personFraction, sceneMismatch, stackBurst,
+  type EffectManifest, type Frame, type Gesture, type Hand, type Photo, type Tier,
 } from '@vanishar/vfx-core';
 import { effects } from './effects';
 import { Renderer, type Mask } from './renderer';
@@ -12,17 +12,18 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const video = $<HTMLVideoElement>('video');
 const canvas = $<HTMLCanvasElement>('canvas');
 const stage = $<HTMLDivElement>('stage');
-const select = $<HTMLSelectElement>('effect');
+const picker = $<HTMLDivElement>('effect');
 const quality = $<HTMLSelectElement>('quality');
 const gestures = $<HTMLInputElement>('gestures');
 const sensitivity = $<HTMLInputElement>('sensitivity');
 const status = (text: string) => { $('status').textContent = text; };
-for (const e of effects) select.add(new Option(e.name, e.id));
+const ICONS: Record<string, string> = { gold: '✨', instant: '⚡', magic: '🔥', window: '🪟', bats: '🦇', dust: '💨', portal: '🌀', embers: '🎇', smoke: '🌫️', lightning: '🌩️', pixels: '🧊', void: '🕳️' };
 const pref = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const savePref = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
 const demo = new URLSearchParams(location.search).has('demo') ? demoScene() : null;
-const current = (): EffectManifest => effects.find((e) => e.id === select.value)!;
+let chosen = effects[0].id;
+const current = (): EffectManifest => effects.find((e) => e.id === chosen)!;
 const machine = new TransitionMachine(current().timings);
 const governor = new Governor();
 const cooldown = new Cooldown();
@@ -45,7 +46,11 @@ let mask: Mask | null = null;
 let hands: Hand[] = [];
 let gain: [number, number, number] = [1, 1, 1];
 let box: [number, number, number, number] = [0.5, 0.6, 0.3, 0.45];
-let windowOn = false;
+/** The live overlays (hand window, hand magic) run outside the vanish timeline. */
+let live: 'window' | 'hands' | null = null;
+let liveWindow: [number, number, number, number] | null = null;
+let windowSeen = 0, magicLevel = 0, handsSeen = 0, gainAt = 0, capturing = false;
+let smoothHands: Hand[] = [];
 let camSize = [640, 360];
 let raf = 0, last = 0, frameNo = 0, warned = false;
 
@@ -91,16 +96,70 @@ function analyse(now: number) {
   }
 }
 
+/** Keeps the saved room matched to the light while the person is not being tracked. */
+function followLight(now: number) {
+  if (!platePixels || now - gainAt < 500) return;
+  gainAt = now;
+  const next = lightingGain(pixels(source()), platePixels, new Uint8Array(SW * SH));
+  gain = gain.map((g, i) => g * 0.6 + next[i] * 0.4) as typeof gain;
+}
+
+/** Finds the hands and eases them towards where they are now, so overlays do not jitter. */
+function trackHands(now: number) {
+  if (!tracker || frameNo++ % TIERS[tier()].inferEvery !== 0) return;
+  const found = tracker.run(video, now).slice(0, 2).sort((a, b) => a[9].x - b[9].x);
+  if (found.length) handsSeen = now;
+  else if (now - handsSeen < 250) return; // a dropped frame should not blink the effect
+  smoothHands = found.length === smoothHands.length
+    ? found.map((h, k) => h.map((p, i) => ({ x: smoothHands[k][i].x * 0.35 + p.x * 0.65, y: smoothHands[k][i].y * 0.35 + p.y * 0.65 })))
+    : found;
+}
+
+function magic(ms: number) {
+  const count = smoothHands.length;
+  magicLevel = count ? Math.min(1, magicLevel + ms / 220) : 0;
+  const landmarks = new Float32Array(84), palms = new Float32Array(8);
+  smoothHands.forEach((h, k) => {
+    h.forEach((p, i) => landmarks.set([p.x, p.y], k * 42 + i * 2));
+    const at = palm(h, camSize[0] / camSize[1]);
+    palms.set([at.x, at.y, at.r, at.open], k * 4);
+  });
+  return { landmarks, palms, count, level: magicLevel };
+}
+
+function liveFrame(now: number, ms: number) {
+  trackHands(now);
+  if (live === 'window') {
+    const box_ = demo ? [0.35, 0.2, 0.65, 0.9] as const : handWindow(smoothHands);
+    if (box_) {
+      liveWindow = liveWindow ? liveWindow.map((v, i) => v * 0.4 + box_[i] * 0.6) as typeof box : [...box_] as typeof box;
+      windowSeen = now;
+    } else if (now - windowSeen > 350) liveWindow = null;
+    followLight(now);
+  }
+  draw({ state: 'VANISHED', coverage: 0, plate: false }, now, liveWindow, live === 'hands' ? magic(ms) : null);
+}
+
 function handPoints(): [number, number, number, number] {
   const p = hands.slice(0, 2).map((h) => h[9]).sort((a, b) => a.x - b.x);
   return [p[0]?.x ?? -1, p[0]?.y ?? -1, p[1]?.x ?? -1, p[1]?.y ?? -1];
 }
 
-function draw(f: Frame, now: number, window_: [number, number, number, number] | null = null) {
+function draw(f: Frame, now: number, window_: [number, number, number, number] | null = null, overlay: ReturnType<typeof magic> | null = null) {
   renderer!.draw({
     frame: f, effect: current(), time: now / 1000, video: source(), mask, gain, box,
-    hands: handPoints(), window: window_, quality: TIERS[tier()].particles,
+    hands: handPoints(), window: window_, magic: overlay, quality: TIERS[tier()].particles,
   });
+}
+
+/** Shows the state, and offers whichever of vanish and bring-back makes sense now. */
+function show(state: string) {
+  $('state').textContent = state;
+  const idle = state === 'IDLE';
+  $('vanish').hidden = !idle;
+  $('restore').hidden = idle;
+  $('restore').textContent = live ? 'Stop' : 'Bring me back';
+  for (const b of picker.querySelectorAll('button')) b.disabled = !idle;
 }
 
 function loop(now: number) {
@@ -108,18 +167,17 @@ function loop(now: number) {
   const f = machine.tick(ms);
   last = now;
   if (ms) governor.frame(ms);
-  if (windowOn) {
-    if (tracker && frameNo++ % TIERS[tier()].inferEvery === 0) hands = tracker.run(video, now);
-    draw({ state: 'VANISHED', coverage: 0, plate: false }, now, demo ? [0.35, 0.2, 0.65, 0.9] : handWindow(hands));
+  if (live) {
+    liveFrame(now, ms);
     raf = requestAnimationFrame(loop);
     return;
   }
-  $('state').textContent = f.state;
-  select.disabled = f.state !== 'IDLE';
+  show(f.state);
   if (f.state === 'IDLE') { stop(); return; }
   stage.classList.add('fx');
   // While vanished only the plate is shown, so segmentation stops.
   const settled = f.state === 'VANISHED' && f.coverage === 0;
+  if (settled) followLight(now);
   if (!settled && current().coverage === 'full' && frameNo++ % TIERS[tier()].inferEvery === 0) {
     analyse(now);
     if (tracker && current().id === 'portal') hands = tracker.run(video, now);
@@ -131,18 +189,18 @@ function loop(now: number) {
 /** IDLE shows the raw <video>: no segmentation, no GPU work, no animation frame. */
 function stop() {
   cancelAnimationFrame(raf);
-  raf = 0; last = 0; mask = null; hands = []; windowOn = false;
+  raf = 0; last = 0; mask = null; hands = []; smoothHands = []; live = null; liveWindow = null; magicLevel = 0;
   stage.classList.remove('fx');
-  select.disabled = false;
-  $('state').textContent = machine.frame().state;
+  show(machine.frame().state);
 }
 
 async function vanish() {
-  if (!plate || !renderer) { status('Capture the empty room first.'); return; }
   const e = current();
+  if (!renderer || live) return;
+  if (e.coverage !== 'hands' && !plate) { status('Capture the empty room first.'); return; }
   try {
     if (e.coverage === 'full') await ensureSegmenter();
-    if (e.coverage === 'window') await ensureTracker();
+    if (e.coverage === 'window' || e.coverage === 'hands') await ensureTracker();
   } catch (err) {
     console.error(err);
     status('Tracking could not load. Use Instant Vanish, or check your connection.');
@@ -153,12 +211,11 @@ async function vanish() {
   canvas.width = Math.round(camSize[0] * scale); canvas.height = Math.round(camSize[1] * scale);
   if (e.coverage !== 'full' && platePixels) gain = lightingGain(pixels(source()), platePixels, new Uint8Array(SW * SH));
   frameNo = 0;
-  if (e.coverage === 'window') {
-    windowOn = true;
+  if (e.coverage === 'window' || e.coverage === 'hands') {
+    live = e.coverage;
     stage.classList.add('fx');
-    select.disabled = true;
-    $('state').textContent = 'WINDOW';
-    status('Hold up both hands. The room shows between them.');
+    show(live === 'window' ? 'WINDOW' : 'MAGIC');
+    status(live === 'window' ? 'Make an L with each hand. The empty room shows between them.' : 'One open hand lights up. Two hands raise rune shields.');
     if (!raf) raf = requestAnimationFrame(loop);
     return;
   }
@@ -166,20 +223,31 @@ async function vanish() {
 }
 
 function restore() {
-  if (windowOn) { stop(); return; }
+  if (live) { stop(); status('Ready.'); return; }
   frameNo = 0;
   if (machine.frame().state === 'VANISHED') mask = null; // the person may have moved since
   if (machine.restore() && !raf) raf = requestAnimationFrame(loop);
 }
 
+function choose(id: string) {
+  chosen = id;
+  for (const b of picker.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.id === id));
+  const coverage = current().coverage;
+  $('vanish').textContent = coverage === 'window' ? 'Open window' : coverage === 'hands' ? 'Start magic' : 'Vanish';
+  return machine.setTimings(current().timings);
+}
+
 function onGesture(g: Gesture) {
+  if (live || capturing) return;
+  const idle = machine.frame().state === 'IDLE';
+  // Closing only ever hides and opening only ever brings back, so a relaxing hand cannot do the opposite.
+  if ((g === 'close' && !idle) || (g === 'open' && idle)) return;
+  const coverage = current().coverage;
+  if (idle && g !== 'clap' && coverage !== 'full' && coverage !== 'none') return;
   if (!cooldown.tryFire(performance.now())) return;
-  const idle = !windowOn && machine.frame().state === 'IDLE';
-  if (g === 'clap' && idle) {
-    select.value = 'portal';
-    machine.setTimings(current().timings);
-    void vanish();
-  } else if (g === 'wave') void (idle ? vanish() : restore());
+  if (g === 'clap') { if (idle) { choose('portal'); void vanish(); } }
+  else if (idle) void vanish();
+  else restore();
 }
 
 /** Watches for gestures about ten times a second, only while the box is ticked. */
@@ -193,7 +261,7 @@ async function watchGestures() {
   }
   const tick = () => {
     if (!gestures.checked) return;
-    if (!document.hidden && !windowOn && video.readyState >= 2) {
+    if (!document.hidden && !live && video.readyState >= 2) {
       hands = tracker!.run(video, performance.now());
       detector.sensitivity = +sensitivity.value;
       const g = detector.update(hands, performance.now());
@@ -204,29 +272,73 @@ async function watchGestures() {
   tick();
 }
 
-async function capture(delay: number) {
-  if (windowOn || machine.frame().state !== 'IDLE' || !renderer) { status('Restore before capturing a new room.'); return; }
-  for (let s = delay; s > 0; s--) { status(`Step out of the picture… ${s}`); await new Promise((r) => setTimeout(r, 1000)); }
-  const shot = Object.assign(document.createElement('canvas'), { width: camSize[0], height: camSize[1] });
-  shot.getContext('2d')!.drawImage(demo ? demo.room : video, 0, 0, shot.width, shot.height);
-  try {
-    await ensureSegmenter();
-    const found = demo ? null : segmenter!.run(video, performance.now());
-    if (found && personFraction(shrink(found)) > 0.01) { status('Someone is still in the picture. Your previous room photo was kept.'); return; }
-  } catch (e) {
-    console.error(e);
-    status('Could not check for people. Make sure the picture is empty before you accept it.');
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const canvasOf = (rgba: Uint8ClampedArray, w: number, h: number) => {
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+  return c;
+};
+
+/** A short burst, merged into one low-noise picture with everyone in it marked. */
+async function takePicture(w: number, h: number): Promise<{ photo: Photo; checked: boolean }> {
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true })!;
+  const frames: Photo[] = [];
+  let checked = true;
+  try { await ensureSegmenter(); } catch (e) { console.error(e); checked = false; }
+  for (let i = 0; i < 5; i++) {
+    c.drawImage(demo ? demo.room : video, 0, 0, w, h);
+    let seen: Uint8Array | null = null;
+    const found = demo || !segmenter ? null : segmenter.run(video, performance.now());
+    if (found) seen = Uint8Array.from({ length: w * h }, (_, k) =>
+      found.data[Math.floor((Math.floor(k / w) * found.height) / h) * found.width + Math.floor(((k % w) * found.width) / w)]);
+    frames.push({ rgba: c.getImageData(0, 0, w, h).data, mask: seen });
+    await sleep(110);
   }
+  return { photo: stackBurst(frames), checked };
+}
+
+/** Takes pictures until the person is happy with the combined room. Nothing is replaced before they accept. */
+async function capture(delay: number) {
+  if (capturing) return;
+  if (live || machine.frame().state !== 'IDLE' || !renderer) { status('Come back before capturing a new room.'); return; }
+  capturing = true;
+  const photos: Photo[] = [];
+  const [w, h] = camSize;
   const dialog = $<HTMLDialogElement>('confirm');
-  $<HTMLImageElement>('preview').src = shot.toDataURL('image/jpeg', 0.85);
-  dialog.returnValue = '';
-  dialog.showModal();
-  dialog.onclose = () => {
-    if (dialog.returnValue !== 'use') { status('Capture discarded.'); return; }
-    plate = shot; platePixels = new Uint8ClampedArray(pixels(shot)); warned = false; gain = [1, 1, 1];
-    renderer!.setPlate(shot);
-    status('Empty room saved. Step back in and press Vanish.');
+  const next = async (wait: number) => {
+    for (let s = wait; s > 0; s--) { status(`Get out of the way, or stand to one side… ${s}`); await sleep(1000); }
+    status('Hold still…');
+    const { photo, checked } = await takePicture(w, h);
+    photos.push(photo);
+    if (photos.length > 8) photos.shift();
+    const room = buildPlate(photos, w, h);
+    const preview = canvasOf(room.rgba, w, h);
+    const ctx = preview.getContext('2d')!;
+    const tint = ctx.getImageData(0, 0, w, h);
+    for (let i = 0; i < room.missing.length; i++) if (room.missing[i]) tint.data[i * 4] = Math.min(255, tint.data[i * 4] + 140);
+    ctx.putImageData(tint, 0, 0);
+    $<HTMLImageElement>('preview').src = preview.toDataURL('image/jpeg', 0.85);
+    const percent = Math.floor(room.clean * 100);
+    const count = `${photos.length} picture${photos.length > 1 ? 's' : ''}`;
+    $('report').textContent = !checked ? `${count}. Could not check for people, so look carefully before you accept.`
+      : percent >= 100 ? `${count} · the whole room is clear. Check that it really is empty.`
+      : `${count} · ${percent}% of the room is clear. The red part is where you were: stand somewhere else and add a picture.`;
+    $('more').className = checked && percent < 100 ? 'primary' : '';
+    $('use').className = checked && percent < 100 ? '' : 'primary';
+    status('Check the room picture.');
+    dialog.returnValue = '';
+    dialog.onclose = () => {
+      if (dialog.returnValue === 'more') { void next(3).catch(fail); return; }
+      capturing = false;
+      if (dialog.returnValue !== 'use') { status('Capture discarded.'); return; }
+      plate = canvasOf(room.rgba, w, h); platePixels = new Uint8ClampedArray(pixels(plate)); warned = false; gain = [1, 1, 1];
+      renderer!.setPlate(plate);
+      status('Empty room saved. Step back in and press Vanish.');
+    };
+    dialog.showModal();
   };
+  const fail = (e: unknown) => { capturing = false; console.error(e); status(`Could not take the picture: ${(e as Error).message}`); };
+  await next(delay).catch(fail);
 }
 
 async function start() {
@@ -239,7 +351,7 @@ async function start() {
       video.poster = demo.live.toDataURL();
     }
     [canvas.width, canvas.height] = camSize;
-    stage.style.aspectRatio = `${camSize[0]} / ${camSize[1]}`;
+    stage.style.setProperty('--ratio', String(camSize[0] / camSize[1]));
     renderer = new Renderer(canvas);
     status('Camera ready. Capture the empty room.');
     void watchGestures();
@@ -255,7 +367,7 @@ video.addEventListener('resize', () => {
   machine.suspend(); stop(); plate = null; platePixels = null;
   camSize = [video.videoWidth, video.videoHeight];
   [canvas.width, canvas.height] = camSize;
-  stage.style.aspectRatio = `${camSize[0]} / ${camSize[1]}`;
+  stage.style.setProperty('--ratio', String(camSize[0] / camSize[1]));
   status('The camera picture changed shape. Capture the empty room again.');
 });
 
@@ -263,15 +375,23 @@ $('capture').onclick = () => capture(0);
 $('countdown').onclick = () => capture(5);
 $('vanish').onclick = vanish;
 $('restore').onclick = restore;
-select.value = pref('effect') && effects.some((e) => e.id === pref('effect')) ? pref('effect')! : effects[0].id;
-machine.setTimings(current().timings);
-select.onchange = () => {
-  if (!machine.setTimings(current().timings)) status('Wait for the effect to finish.');
-  savePref('effect', select.value);
-};
+for (const e of effects) {
+  const b = document.createElement('button');
+  b.dataset.id = e.id;
+  const icon = document.createElement('i');
+  icon.textContent = ICONS[e.id] ?? '✦';
+  b.append(icon, e.name);
+  b.onclick = () => {
+    if (!choose(e.id)) status('Wait for the effect to finish.');
+    savePref('effect', e.id);
+  };
+  picker.append(b);
+}
+choose(effects.some((e) => e.id === pref('effect')) ? pref('effect')! : effects[0].id);
+$('open-settings').onclick = () => $<HTMLDialogElement>('settings').showModal();
 quality.value = pref('quality') ?? 'auto';
 quality.onchange = () => savePref('quality', quality.value);
-gestures.checked = pref('gestures') === '1';
+gestures.checked = pref('gestures') !== '0';
 gestures.onchange = () => { savePref('gestures', gestures.checked ? '1' : '0'); void watchGestures(); };
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); machine.suspend(); stop(); renderer = null; status('Graphics were reset. Reload the page.'); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { machine.suspend(); last = 0; } });

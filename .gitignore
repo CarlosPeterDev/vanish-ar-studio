@@ -3,6 +3,7 @@ dist/
 apps/web/public/wasm/
 test-output/
 *.keystore
+!apps/android/signing/vanishar.keystore
 *.jks
 *.pfx
 .env*

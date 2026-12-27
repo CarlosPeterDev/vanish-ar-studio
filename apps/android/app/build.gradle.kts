@@ -4,10 +4,9 @@ plugins {
 }
 
 // Releases take their version from the tag: vMAJOR.MINOR.PATCH.
-val version = System.getenv("VERSION_NAME")?.removePrefix("v")?.takeIf { it.isNotBlank() } ?: "2.0.0"
+val version = System.getenv("VERSION_NAME")?.removePrefix("v")?.takeIf { it.isNotBlank() } ?: "2.1.0"
 val (major, minor, patch) = version.substringBefore('-').split('.').map { it.toInt() }
 check(minor < 1000 && patch < 1000) { "Minor and patch versions must be below 1000" }
-val keystorePath: String? = System.getenv("ANDROID_KEYSTORE_FILE")
 
 // Shaders, effect manifests and meshes are the same files the web and Windows apps use.
 val sharedAssets = layout.buildDirectory.dir("shared-assets")
@@ -27,21 +26,24 @@ android {
         versionCode = major * 1_000_000 + minor * 1000 + patch
         versionName = version
     }
+    // One permanent key, kept in the repository on purpose: the app is not sold through a store, and every
+    // build must carry the same signature so that it installs over the previous one. Never change it.
     signingConfigs {
-        if (!keystorePath.isNullOrBlank()) create("official") {
-            storeFile = file(keystorePath)
-            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-            keyAlias = System.getenv("ANDROID_KEY_ALIAS")
-            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+        create("vanishar") {
+            storeFile = rootProject.file("signing/vanishar.keystore")
+            storePassword = "vanishar-public"
+            keyAlias = "vanishar"
+            keyPassword = "vanishar-public"
         }
     }
     buildTypes {
         debug {
+            signingConfig = signingConfigs.getByName("vanishar")
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
         }
         release {
-            signingConfig = signingConfigs.findByName("official")
+            signingConfig = signingConfigs.getByName("vanishar")
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
     }

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.0
+
+What's new:
+- Close your open hand to vanish, open it to come back.
+- Gold Dust: your body breaks into golden flakes from the head down, then gathers again.
+- Hand Magic: a fire web on one hand, rune shields on two.
+- A sharper two-hand window onto the empty room.
+- Room photos from several pictures: stand somewhere else in each one and they are combined without you.
+- New screens on all three apps.
+
+Fixed:
+- Updates no longer fail with a package conflict: every build is now signed with the same key.
+- A person in the picture no longer throws off the lighting match.
+
 ## 2.0.0
 
 What's new:

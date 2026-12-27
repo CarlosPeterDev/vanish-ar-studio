@@ -61,4 +61,39 @@ class CoreTest {
         repeat(30) { g.frame(50.0) }
         assertEquals(Tier.ULTRA_LITE, g.tier)
     }
+
+    private val w = 40
+    private val h = 20
+    private fun picture(x0: Int, x1: Int, light: Float = 1f): Plate.Photo {
+        val argb = IntArray(w * h) {
+            val grey = (100 * light).toInt()
+            if (it % w in x0 until x1) 0xFFDC1414.toInt() else (255 shl 24) or (grey shl 16) or (grey shl 8) or grey
+        }
+        return Plate.Photo(argb, ByteArray(w * h) { if (it % w in x0 until x1) -1 else 0 })
+    }
+    private fun red(c: Int) = (c shr 16) and 255
+
+    @Test fun roomFromPicturesTakenInDifferentPlaces() {
+        val room = Plate.buildPlate(listOf(picture(2, 14), picture(24, 36, 1.2f)), w, h, 1)
+        assertEquals(1.0, room.clean, 1e-9)
+        for (c in room.argb) assertTrue(kotlin.math.abs(red(c) - 100) < 4)
+    }
+
+    @Test fun unseenPartsAreReportedAndFilled() {
+        val room = Plate.buildPlate(listOf(picture(10, 20)), w, h, 0)
+        assertEquals(0.75, room.clean, 1e-9)
+        assertTrue(room.missing[15])
+        assertEquals(100, red(room.argb[15]))
+    }
+
+    private fun pose(open: Boolean): Hand = List(21) { i ->
+        val rise = if (i == 0) 0f else if (i in listOf(8, 12, 16, 20)) { if (open) 0.4f else 0.08f } else if (i in listOf(6, 10, 14, 18)) 0.2f else 0.15f
+        Point(0.5f, 0.8f - rise)
+    }
+
+    @Test fun closingAndOpeningTheHand() {
+        val d = GestureDetector()
+        val seen = listOf(true, true, true, false, false, false, true, true).mapIndexed { i, open -> d.update(listOf(pose(open)), 10_000L + i * 100) }
+        assertEquals(listOf(Gesture.CLOSE, Gesture.OPEN), seen.filterNotNull())
+    }
 }

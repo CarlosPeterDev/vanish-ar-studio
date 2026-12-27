@@ -4,8 +4,8 @@ export interface Particles { vert: string; frag: string; mesh: 'bat' | 'quad'; c
 export interface EffectManifest {
   id: string;
   name: string;
-  /** 'full' obscures the subject before the swap; 'none' swaps at once; 'window' follows both hands. */
-  coverage: 'full' | 'none' | 'window';
+  /** 'full' obscures the subject before the swap; 'none' swaps at once; 'window' and 'hands' are live overlays that follow the hands. */
+  coverage: 'full' | 'none' | 'window' | 'hands';
   timings: Timings;
   cover?: string;
   particles?: Particles;
@@ -17,7 +17,7 @@ export function validateManifest(raw: unknown): EffectManifest {
   if (!m || typeof m !== 'object') fail('not an object');
   if (!/^[a-z][a-z0-9-]*$/.test(m.id ?? '')) fail('id must be kebab-case');
   if (!m.name) fail('name is required');
-  if (!['full', 'none', 'window'].includes(m.coverage)) fail('coverage must be "full", "none" or "window"');
+  if (!['full', 'none', 'window', 'hands'].includes(m.coverage)) fail('coverage must be "full", "none", "window" or "hands"');
   for (const k of ['chargeMs', 'coverMs', 'holdMs', 'revealMs'] as const) {
     const v = m.timings?.[k];
     if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 10000) fail(`timings.${k} must be 0..10000`);

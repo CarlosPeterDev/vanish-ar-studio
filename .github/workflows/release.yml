@@ -23,30 +23,19 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: node scripts/fetch-models.mjs apps/android/app/src/main/assets/models
-      - uses: actions/cache@v4
-        with: { path: ~/.android/debug.keystore, key: debug-keystore-v1 }
       - name: Build
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/out"
           cd apps/android
-          if [ -z "$WANTED" ]; then
-            ../../ci/annotate.sh ./gradlew assembleGithubDebug
-            cp app/build/outputs/apk/github/debug/*.apk "$GITHUB_WORKSPACE/out/VanishAR-test-debug.apk"
-          else
-            if [ -z "$KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-              echo "::error::A stable release needs the four ANDROID_ signing secrets (see docs/RELEASING.md)."; exit 1
-            fi
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore" VERSION_NAME="$WANTED"
-            ../../ci/annotate.sh ./gradlew testGithubReleaseUnitTest assembleGithubRelease bundlePlayRelease
-            cp app/build/outputs/apk/github/release/*.apk "$GITHUB_WORKSPACE/out/VanishAR-${WANTED#v}.apk"
-            cp app/build/outputs/bundle/playRelease/*.aab "$GITHUB_WORKSPACE/out/VanishAR-${WANTED#v}-play.aab"
-          fi
+          if [ -n "$WANTED" ]; then export VERSION_NAME="$WANTED"; fi
+          ../../ci/annotate.sh ./gradlew testGithubReleaseUnitTest assembleGithubRelease
+          apk="$GITHUB_WORKSPACE/out/VanishAR-${WANTED:-test}.apk"
+          apk="${apk/-v/-}"
+          cp app/build/outputs/apk/github/release/*.apk "$apk"
+          # A build with any other signature would not install over earlier ones.
+          signer="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$signer" verify --print-certs "$apk" | tee certs.txt
+          grep -qi 89e8be5f295125aa5a13a2dde73be6b720688dd5037d27646480d758ed3221f0 certs.txt || { echo "::error::The APK is not signed with the VanishAR key"; exit 1; }
       - uses: actions/upload-artifact@v5
         with: { name: release-android, path: out/* }
   windows:
@@ -84,7 +73,7 @@ jobs:
           if [ -z "$WANTED" ]; then
             gh release delete test-build --yes --cleanup-tag 2>/dev/null || true
             gh release create test-build out/* --target "$GITHUB_SHA" --prerelease --title "Test build (not for publishing)" \
-              --notes "Debug-signed test build of $GITHUB_SHA. Not a production release; the apps' updaters ignore it."
+              --notes "Test build of $GITHUB_SHA. The apps' updaters ignore it."
           else
             v="${WANTED#v}"
             awk -v v="## $v" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md

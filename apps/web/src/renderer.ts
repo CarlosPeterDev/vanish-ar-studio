@@ -16,6 +16,8 @@ export interface DrawInput {
   window?: [number, number, number, number] | null;
   /** 0..1 share of particles to draw (quality tier). */
   quality?: number;
+  /** Hand Magic: both hands' landmarks and palms (x, y, length, openness), and how far it has faded in. */
+  magic?: { landmarks: Float32Array; palms: Float32Array; count: number; level: number } | null;
 }
 
 // Person mask at the analysis size; the margin added around it is a share of the picture height, on any shape of picture.
@@ -86,6 +88,7 @@ export class Renderer {
       uVideo: 0, uPlate: 1, uUsePlate: frame.plate ? 1 : 0, uAspect: W / H, uGain: i.gain, uWindow: i.window ?? NONE,
     });
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (effect.coverage === 'hands') { this.drawMagic(i, W / H); return; }
     if (frame.coverage <= 0 || effect.coverage !== 'full') return;
 
     // Grow the mask. With no usable mask (tracking lost) the cover takes the whole frame.
@@ -131,6 +134,24 @@ export class Renderer {
       this.use(this.program(p.vert, p.frag, true, false), { ...uniforms, uCount: count });
       gl.drawArraysInstanced(gl.TRIANGLES, 0, mesh.count, count);
     }
+  }
+
+  /** Overlays that follow the hands, drawn over the live picture. */
+  private drawMagic(i: DrawInput, aspect: number) {
+    const gl = this.gl, m = i.magic, e = i.effect;
+    if (!m || !m.count) return;
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const set = (p: WebGLProgram, count: number) => {
+      this.use(p, { uCoverage: m.level, uTime: i.time, uAspect: aspect, uCount: count, uHandCount: m.count, uPalm0: Array.from(m.palms.subarray(0, 4)), uPalm1: Array.from(m.palms.subarray(4, 8)) });
+      gl.uniform2fv(gl.getUniformLocation(p, 'uLm[0]'), m.landmarks);
+    };
+    set(this.program('fullscreen.vert', e.cover!, false, true), 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const p = e.particles!, count = Math.max(p.minCount ?? 1, Math.round(p.count * (i.quality ?? 1)));
+    gl.bindVertexArray(this.meshes[p.mesh].vao);
+    set(this.program(p.vert, p.frag, true, false), count);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, this.meshes[p.mesh].count, count);
   }
 
   private mesh(data: Float32Array) {

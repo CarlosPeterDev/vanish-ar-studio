@@ -21,7 +21,11 @@ class Shot(
     val mask: ByteBuffer?, val maskW: Int, val maskH: Int,
     val box: FloatArray, val gain: FloatArray,
     val hands: FloatArray, val window: FloatArray?,
+    val magic: Magic? = null,
 )
+
+/** Hand Magic: both hands' landmarks (84 floats) and palms (x, y, length, openness), and how far it has faded in. */
+class Magic(val landmarks: FloatArray, val palms: FloatArray, val count: Int, val level: Float)
 
 private const val RW = 192
 private const val RH = 192
@@ -36,7 +40,7 @@ class Renderer(private val assets: AssetManager, private val onState: (String) -
     val governor = Governor()
     private var machine: TransitionMachine? = null
     private var effect: Effect? = null
-    private var windowOn = false
+    private var live: String? = null // "window" or "hands": overlays outside the vanish timeline
     private var plateImage: Bitmap? = null
     private var plateDirty = false
     private var uploaded: Shot? = null
@@ -53,7 +57,7 @@ class Renderer(private val assets: AssetManager, private val onState: (String) -
 
     fun select(e: Effect): Boolean {
         val m = machine ?: TransitionMachine(e.timings).also { machine = it }
-        if (windowOn || !m.setTimings(e.timings)) return false
+        if (live != null || !m.setTimings(e.timings)) return false
         effect = e
         return true
     }
@@ -61,13 +65,13 @@ class Renderer(private val assets: AssetManager, private val onState: (String) -
     fun setPlate(image: Bitmap?) {
         plateImage = image
         plateDirty = image != null
-        if (image == null) { machine = effect?.let { TransitionMachine(it.timings) }; windowOn = false }
+        if (image == null) { machine = effect?.let { TransitionMachine(it.timings) }; live = null }
     }
 
     fun vanish() {
         val e = effect ?: return
-        if (plateImage == null) return
-        if (e.coverage == "window") windowOn = true
+        if (e.coverage != "hands" && plateImage == null) return
+        if (e.coverage == "window" || e.coverage == "hands") live = e.coverage
         else {
             try { prepare(e) } catch (x: RuntimeException) { Log.e("VanishAR", "shader", x); onState("ERROR ${x.message}"); return }
             machine?.vanish()
@@ -76,7 +80,7 @@ class Renderer(private val assets: AssetManager, private val onState: (String) -
     }
 
     fun restore() {
-        if (windowOn) { windowOn = false; return }
+        if (live != null) { live = null; return }
         val m = machine ?: return
         if (m.frame().state == State.VANISHED) uploaded = null // the person may have moved since
         if (m.restore()) needMask = effect?.coverage == "full"
@@ -122,11 +126,11 @@ class Renderer(private val assets: AssetManager, private val onState: (String) -
         glClear(GL_COLOR_BUFFER_BIT)
         val s = shot ?: return
         val e = effect ?: return
-        val frame = if (windowOn) Frame(State.VANISHED, 0.0, false) else machine?.tick(ms) ?: return
+        val frame = if (live != null) Frame(State.VANISHED, 0.0, false) else machine?.tick(ms) ?: return
         val running = frame.state != State.IDLE && !(frame.state == State.VANISHED && frame.coverage == 0.0)
-        if (running && !windowOn && ms > 0) governor.frame(ms)
-        if (!windowOn && !running) needMask = false
-        val label = if (windowOn) "WINDOW" else frame.state.name
+        if (running && live == null && ms > 0) governor.frame(ms)
+        if (live == null && !running) needMask = false
+        val label = when (live) { "window" -> "WINDOW"; "hands" -> "MAGIC"; else -> frame.state.name }
         if (label != reported) { reported = label; onState(label) }
 
         glActiveTexture(GL_TEXTURE0)
@@ -161,8 +165,9 @@ class Renderer(private val assets: AssetManager, private val onState: (String) -
         f(scene, "uUsePlate", if (frame.plate) 1f else 0f)
         f(scene, "uAspect", aspect)
         v3(scene, "uGain", s.gain)
-        v4(scene, "uWindow", if (windowOn) s.window ?: NONE else NONE)
+        v4(scene, "uWindow", if (live == "window") s.window ?: NONE else NONE)
         glDrawArrays(GL_TRIANGLES, 0, 3)
+        if (live == "hands") { drawMagic(e, s, aspect, now); return }
         if (frame.coverage <= 0 || e.coverage != "full") return
 
         // Grow the mask. With no usable mask (tracking lost) the cover takes the whole picture.
@@ -221,6 +226,32 @@ class Renderer(private val assets: AssetManager, private val onState: (String) -
             f(p, "uCount", count.toFloat())
             glDrawArraysInstanced(GL_TRIANGLES, 0, counts[mesh], count)
         }
+    }
+
+    private fun drawMagic(e: Effect, s: Shot, aspect: Float, now: Long) {
+        val m = s.magic ?: return
+        if (m.count == 0) return
+        val parts = e.particles ?: return
+        val count = maxOf(parts.minCount, (parts.count * governor.tier.particles).roundToInt())
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
+        fun use(p: Int, n: Int) {
+            glUseProgram(p)
+            f(p, "uCoverage", m.level)
+            f(p, "uTime", (now % 100_000) / 1000f)
+            f(p, "uAspect", aspect)
+            f(p, "uCount", n.toFloat())
+            f(p, "uHandCount", m.count.toFloat())
+            glUniform4fv(glGetUniformLocation(p, "uPalm0"), 1, m.palms, 0)
+            glUniform4fv(glGetUniformLocation(p, "uPalm1"), 1, m.palms, 4)
+            glUniform2fv(glGetUniformLocation(p, "uLm[0]"), 42, m.landmarks, 0)
+        }
+        use(program("fullscreen.vert", e.cover ?: return, false, true), 0)
+        glDrawArrays(GL_TRIANGLES, 0, 3)
+        val mesh = if (parts.mesh == "bat") 1 else 2
+        glBindVertexArray(vaos[mesh])
+        use(program(parts.vert, parts.frag, true, false), count)
+        glDrawArraysInstanced(GL_TRIANGLES, 0, counts[mesh], count)
     }
 
     /** Compiles what an effect needs, so the first frame of a transition does not stall. */

@@ -22,7 +22,7 @@ const click = (id: string) => void win.webContents.executeJavaScript(`document.g
 async function cleanOutput(on: boolean) {
   clean = on;
   win.setMenuBarVisibility(!on);
-  if (on) cleanCss = await win.webContents.insertCSS('nav,p{display:none!important} body{padding:0;overflow:hidden} #stage{width:min(100vw,177.78vh)!important}');
+  if (on) cleanCss = await win.webContents.insertCSS('header,nav{display:none!important} body{grid-template-rows:1fr;overflow:hidden} main{padding:0} #stage{border-radius:0;box-shadow:none}');
   else await win.webContents.removeInsertedCSS(cleanCss);
   menu();
 }

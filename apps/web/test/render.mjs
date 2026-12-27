@@ -48,6 +48,15 @@ try {
   const win = await shot('window', 'window', 0, false, { window: [0.3, 0.1, 0.7, 0.95] });
   check(visible(win, live) > 0.9, 'window: the room shows inside the hand window');
 
+  // Hand Magic: one hand gets the fire web, two get the rune circles; with no hands the picture is untouched.
+  const still = await shot('magic-none', 'magic', 0, false, { hands: 0 });
+  check(visible(still, live) === 0, 'magic: nothing drawn without a hand');
+  const changed = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 40) n++; return n / (a.length / 4); };
+  const one = await shot('magic-one', 'magic', 0, false, { hands: 1 });
+  const two = await shot('magic-two', 'magic', 0, false, { hands: 2 });
+  check(changed(one, live) > 0.02, `magic: one hand lights up (${(changed(one, live) * 100).toFixed(1)}% of the picture)`);
+  check(changed(two, live) > 0.08, `magic: two hands raise shields (${(changed(two, live) * 100).toFixed(1)}% of the picture)`);
+
   // The effect must sit on the person, in a wide picture and in a phone's tall one.
   for (const tall of [false, true]) {
     await page.goto(`http://localhost:5199/test/render.html${tall ? '?tall' : ''}`);
@@ -79,19 +88,29 @@ try {
   await app.click('#vanish');
   check((await app.textContent('#status')).includes('Capture the empty room'), 'app: vanish refused without a room photo');
   await app.click('#capture');
+  await app.waitForSelector('#confirm[open]');
+  check((await app.textContent('#report')).includes('1 picture'), 'app: the first picture is shown for checking');
+  await app.click('button[value="more"]');
+  await app.waitForFunction(() => document.getElementById('confirm').open && document.getElementById('report').textContent.includes('2 pictures'), null, { timeout: 60000 });
+  check(true, 'app: a second picture is combined with the first');
   await app.click('button[value="use"]');
-  for (const id of ['bats', 'dust', 'portal', 'embers', 'smoke', 'lightning', 'pixels', 'void', 'instant']) {
-    await app.selectOption('#effect', id);
+  for (const id of ['gold', 'bats', 'dust', 'portal', 'embers', 'smoke', 'lightning', 'pixels', 'void', 'instant']) {
+    await app.click(`[data-id="${id}"]`);
     await app.click('#vanish'); await state('VANISHED'); check(true, `app ${id}: vanished`);
     await app.waitForTimeout(1600);
     await app.click('#restore'); await state('IDLE');
     check(!(await app.getAttribute('#stage', 'class'))?.includes('fx'), `app ${id}: restored, idle passthrough`);
   }
-  await app.selectOption('#effect', 'window');
+  await app.click('[data-id="window"]');
   await app.click('#vanish'); await state('WINDOW'); await app.click('#restore'); await state('IDLE');
   check(true, 'app window: opens and closes');
 
   // Real MediaPipe model on a fake camera. Needs network access to fetch the model, so CI only.
+  await app.click('[data-id="instant"]');
+  await app.screenshot({ path: `${out}ui-wide.png` });
+  await app.setViewportSize({ width: 390, height: 780 });
+  await app.screenshot({ path: `${out}ui-phone.png` });
+
   if (process.env.SEGMENTATION) {
     const cam = await browser.newPage();
     cam.on('pageerror', (e) => { console.log('page error:', e.message); failed++; });
@@ -101,12 +120,12 @@ try {
     await cam.waitForSelector('dialog[open]', { timeout: 90000 });
     check(!(await cam.textContent('#status')).includes('Could not check'), 'segmentation: model loaded and ran');
     await cam.click('button[value="use"]');
-    await cam.selectOption('#effect', 'window');
+    await cam.click('[data-id="window"]');
     await cam.click('#vanish');
     await cam.waitForFunction(() => document.getElementById('state').textContent === 'WINDOW', null, { timeout: 90000 });
     check(true, 'hand model loaded on a camera stream');
     await cam.click('#restore');
-    await cam.selectOption('#effect', 'bats');
+    await cam.click('[data-id="bats"]');
     await cam.click('#vanish');
     await cam.waitForFunction(() => document.getElementById('state').textContent === 'VANISHED', null, { timeout: 90000 });
     check(true, 'segmentation: bat vanish completes on a camera stream');

@@ -5,18 +5,24 @@ Point a camera at yourself, photograph the empty room, then vanish behind an eff
 Apps for **Android**, **Windows** and the **web**, sharing the same effects. Camera pictures are processed on your device and are not uploaded.
 Google's MediaPipe library, used to find the person, says it can send Google usage and performance metrics.
 
-**No stable release yet.** See [docs/RELEASING.md](docs/RELEASING.md). The old one-file web app is unchanged in the
+Download from the [latest release](../../releases/latest). The old one-file web app is unchanged in the
 [`legacy-web-v1`](../../tree/legacy-web-v1) branch.
 
-Effects: Bat Swarm, Dust Snap, Mystic Portal, Ember Cloak, Shadow Smoke, Arc Lightning, Pixel Dissolve, Void Vortex,
-Hand Window, Instant Vanish. Gestures (optional): wave to vanish or return, clap for the portal.
+Effects: Gold Dust, Instant Vanish, Hand Magic, Hand Window, Bat Swarm, Dust Snap, Mystic Portal, Ember Cloak,
+Shadow Smoke, Arc Lightning, Pixel Teleport, Cosmic Void.
+
+Gestures (on by default): close your open hand to vanish and open it to come back; wave toggles; clap starts the portal.
 
 ## Install
 From the [Releases](../../releases) page download the `.apk` (Android 10 or newer) or `VanishAR-Setup-….exe`
 (Windows 10 or 11). Android asks you to allow installing from your browser; Windows SmartScreen needs
 "More info" → "Run anyway" because the installer is not code signed.
 
-Stand the phone or webcam still, **capture the empty room**, step back in, press **Vanish**.
+Stand the phone or webcam still, take the **room photo**, step back in, press **Vanish**. You can take several
+pictures, standing somewhere else in each: they are combined into one room without you.
+
+**Updating from a test build:** uninstall the old test app once. Later releases install over each other.
+The Android signing key is public on purpose, so only install APKs from this repository (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 **Windows in video calls:** choose **VanishAR Camera** as the camera in Zoom, Chrome, Discord or OBS while VanishAR
 is running. Restart an app that was already open. Setup asks for administrator rights to add the camera. It is a
@@ -48,11 +54,11 @@ npm run dev
 
 Open the address it prints, on the same computer, and allow the camera. Then:
 
-1. Press **Capture room in 5s** and step out of the picture.
-2. Check the photo and press **Use this photo**.
-3. Step back in and press **Vanish**. Press **Restore** to come back.
+1. Press **Room photo** and step out of the picture, or stand to one side.
+2. Check the picture. Add another if part of it is red, then press **Use this room**.
+3. Step back in and press **Vanish**. Press **Bring me back** to return.
 
-The first Bat Swarm downloads the person-tracking model, so it needs internet.
+The first vanish downloads the person-tracking model, so it needs internet.
 Add `?demo` to the address to try it without a camera.
 
 ## Develop

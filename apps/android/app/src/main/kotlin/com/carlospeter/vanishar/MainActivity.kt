@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.os.Handler
@@ -34,6 +36,13 @@ import java.util.concurrent.Executors
 
 private const val SW = 90
 private const val SH = 160
+private const val BURST = 5
+private val ICONS = mapOf("gold" to "✨", "instant" to "⚡", "magic" to "🔥", "window" to "🪟", "bats" to "🦇", "dust" to "💨", "portal" to "🌀", "embers" to "🎇", "smoke" to "🌫️", "lightning" to "🌩️", "pixels" to "🧊", "void" to "🕳️")
+
+private val PANEL = Color.parseColor("#171325")
+private val CHOSEN = Color.parseColor("#2B2040")
+private val LINE = Color.parseColor("#2E2748")
+private val GOLD = Color.parseColor("#FFC24D")
 
 class MainActivity : ComponentActivity() {
     private val ui = Handler(Looper.getMainLooper())
@@ -41,16 +50,18 @@ class MainActivity : ComponentActivity() {
     private lateinit var view: GLSurfaceView
     private lateinit var renderer: Renderer
     private lateinit var effects: List<Effect>
-    private lateinit var picker: Spinner
+    private val chips = ArrayList<Button>()
     private lateinit var status: TextView
     private lateinit var action: Button
+    private lateinit var flipButton: Button
+    private lateinit var captureButton: Button
     private lateinit var updater: AppUpdater
     private val cooldown = Cooldown()
     private val detector = GestureDetector()
     private var front = true
-    private var state = "IDLE"
+    @Volatile private var state = "IDLE"
     private var hasPlate = false
-    private var countdown = false
+    @Volatile private var countdown = false
 
     // Read and written on the camera thread unless marked otherwise.
     private lateinit var vision: Vision
@@ -65,6 +76,17 @@ class MainActivity : ComponentActivity() {
     private var frames = 0
     private var handsAt = 0L
     private var warned = false
+    private var gainAt = 0L
+    private var smooth: List<Hand> = emptyList()
+    private var handsSeen = 0L
+    private var magicLevel = 0f
+    private var magicAt = 0L
+    private var liveWindow: FloatArray? = null
+    private var windowSeen = 0L
+    private val burst = ArrayList<Plate.Photo>()
+    private val photos = ArrayList<Plate.Photo>()
+    private var burstAt = 0L
+    private var unchecked = false
 
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         if (it) startCamera() else status.text = "Camera permission is needed. Allow it in Android settings."
@@ -103,6 +125,19 @@ class MainActivity : ComponentActivity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
+    private fun box(color: Int, radius: Int, line: Int = Color.TRANSPARENT) = GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), line)
+    }
+
+    private fun pill(label: String, onClick: () -> Unit) = Button(this).apply {
+        text = label; isAllCaps = false; textSize = 14f
+        setTextColor(Color.WHITE); stateListAnimator = null
+        background = box(PANEL, 14, LINE)
+        setPadding(dp(12), dp(10), dp(12), dp(10))
+        minHeight = dp(48); minimumHeight = dp(48)
+        setOnClickListener { onClick() }
+    }
+
     private fun build() {
         val prefs = getSharedPreferences("app", MODE_PRIVATE)
         view = GLSurfaceView(this).apply {
@@ -113,48 +148,55 @@ class MainActivity : ComponentActivity() {
         }
         status = TextView(this).apply {
             setTextColor(Color.WHITE); textSize = 14f; gravity = Gravity.CENTER
-            text = "Stand the phone still, then capture the empty room."
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            background = box(Color.parseColor("#B30C0A14"), 16)
+            text = "Stand the phone still, then take the room photo."
         }
-        picker = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, effects)
-            setSelection(effects.indexOfFirst { it.id == prefs.getString("effect", "bats") }.coerceAtLeast(0))
-            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                override fun onItemSelected(p: AdapterView<*>?, v: View?, position: Int, id: Long) {
-                    val e = effects[position]
-                    effect = e
-                    prefs.edit().putString("effect", e.id).apply()
-                    view.queueEvent { renderer.select(e) }
-                }
-                override fun onNothingSelected(p: AdapterView<*>?) {}
-            }
+        val strip = LinearLayout(this)
+        for (e in effects) {
+            val chip = pill("${ICONS[e.id] ?: "✦"}\n${e.name}") { choose(e) }
+            chip.textSize = 12f
+            chips.add(chip)
+            strip.addView(chip, LinearLayout.LayoutParams(dp(104), -2).apply { marginEnd = dp(8) })
         }
-        action = Button(this).apply { text = "Vanish"; setOnClickListener { toggle() } }
-        val capture = Button(this).apply { text = "Capture room"; setOnClickListener { capture() } }
-        val flip = Button(this).apply { text = "Flip camera"; setOnClickListener { flip() } }
-        val hands = CheckBox(this).apply {
-            text = "Gestures: wave, clap"; setTextColor(Color.WHITE)
-            isChecked = prefs.getBoolean("gestures", false)
+        action = pill("Vanish") { toggle() }.apply {
+            textSize = 18f; typeface = Typeface.DEFAULT_BOLD
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.parseColor("#8A4DFF"), Color.parseColor("#D04BD8"), Color.parseColor("#FF9A3D")),
+            ).apply { cornerRadius = dp(40).toFloat() }
+            minHeight = dp(60); minimumHeight = dp(60)
+        }
+        captureButton = pill("📷 Room photo") { capture() }
+        flipButton = pill("🔄 Flip") { flip() }
+        val hands = Switch(this).apply {
+            text = "Hand gestures"; setTextColor(Color.WHITE)
+            isChecked = prefs.getBoolean("gestures", true)
             gestures = isChecked
             setOnCheckedChangeListener { _, on -> gestures = on; prefs.edit().putBoolean("gestures", on).apply() }
         }
-        val update = Button(this).apply { text = "Updates"; setOnClickListener { updater.checkNow() } }
-        fun row(vararg views: View) = LinearLayout(this).apply {
-            for (v in views) addView(v, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val update = pill("⬇ Updates") { updater.checkNow() }
+        fun row(vararg views: Pair<View, Float>) = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            for ((v, weight) in views) addView(v, LinearLayout.LayoutParams(0, -2, weight).apply { marginStart = dp(4); marginEnd = dp(4) })
         }
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            setBackgroundColor(Color.parseColor("#CC0B0B12"))
-            addView(status)
-            addView(picker)
-            addView(row(capture, action))
-            addView(row(flip, update))
-            addView(hands)
+            setPadding(dp(8), dp(10), dp(8), dp(8))
+            setBackgroundColor(Color.parseColor("#0C0A14"))
+            addView(HorizontalScrollView(this@MainActivity).apply { isHorizontalScrollBarEnabled = false; addView(strip) })
+            addView(action, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); bottomMargin = dp(8) })
+            addView(row(captureButton to 1.4f, flipButton to 1f, update to 1.2f))
+            addView(hands, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6) })
+        }
+        val stage = FrameLayout(this).apply {
+            addView(view, FrameLayout.LayoutParams(-1, -1))
+            addView(status, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { setMargins(dp(12), dp(12), dp(12), 0) })
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.BLACK)
-            addView(view, LinearLayout.LayoutParams(-1, 0, 1f))
+            setBackgroundColor(Color.parseColor("#0C0A14"))
+            addView(stage, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(panel, LinearLayout.LayoutParams(-1, -2))
         }
         setContentView(root)
@@ -163,21 +205,42 @@ class MainActivity : ComponentActivity() {
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
+        choose(effects.firstOrNull { it.id == prefs.getString("effect", "gold") } ?: effects[0])
+    }
+
+    private fun choose(e: Effect) {
+        if (state != "IDLE") return
+        effect = e
+        getSharedPreferences("app", MODE_PRIVATE).edit().putString("effect", e.id).apply()
+        view.queueEvent { renderer.select(e) }
+        effects.forEachIndexed { i, other -> chips[i].background = box(if (other.id == e.id) CHOSEN else PANEL, 14, if (other.id == e.id) GOLD else LINE) }
+        label()
+    }
+
+    private fun label() {
+        action.text = when {
+            state == "WINDOW" || state == "MAGIC" -> "Stop"
+            state != "IDLE" -> "Bring me back"
+            effect?.coverage == "window" -> "Open window"
+            effect?.coverage == "hands" -> "Start magic"
+            else -> "Vanish"
+        }
     }
 
     private fun onState(s: String) {
         if (s.startsWith("ERROR")) { status.text = s; return }
         state = s
-        action.text = if (s == "IDLE") "Vanish" else "Restore"
-        picker.isEnabled = s == "IDLE"
-        if (s == "WINDOW") status.text = "Hold up both hands. The room shows between them."
+        label()
+        for (chip in chips) { chip.isEnabled = s == "IDLE"; chip.alpha = if (s == "IDLE") 1f else 0.45f }
+        if (s == "WINDOW") status.text = "Make an L with each hand. The empty room shows between them."
+        if (s == "MAGIC") status.text = "One open hand lights up. Two hands raise rune shields."
+        if (s == "IDLE") status.text = "Ready."
     }
 
     private fun toggle() {
-        if (!hasPlate) { status.text = "Capture the empty room first."; return }
         val idle = state == "IDLE"
-        if (idle) { frames = 0; view.queueEvent { renderer.vanish() } }
-        else view.queueEvent { renderer.restore() }
+        if (idle && !hasPlate && effect?.coverage != "hands") { status.text = "Take the room photo first."; return }
+        if (idle) view.queueEvent { renderer.vanish() } else view.queueEvent { renderer.restore() }
     }
 
     private fun flip() {
@@ -195,25 +258,72 @@ class MainActivity : ComponentActivity() {
 
     private fun capture() {
         if (countdown) return
-        if (state != "IDLE") { status.text = "Restore before capturing a new room."; return }
-        countdown = true
-        fun tick(s: Int) {
-            if (s == 0) { countdown = false; captureRequested = true; return }
-            status.text = "Step out of the picture… $s"
-            ui.postDelayed({ tick(s - 1) }, 1000)
-        }
-        tick(5)
+        if (state != "IDLE") { status.text = "Come back before capturing a new room."; return }
+        camera.execute { photos.clear(); unchecked = false }
+        countDown(5)
     }
 
-    private fun confirmPlate(shot: Bitmap, personSeen: Boolean) {
+    private fun countDown(seconds: Int) {
+        countdown = true
+        if (seconds == 0) {
+            status.text = "Hold still…"
+            camera.execute { burst.clear(); captureRequested = true }
+            return
+        }
+        status.text = "Get out of the way, or stand to one side… $seconds"
+        ui.postDelayed({ countDown(seconds - 1) }, 1000)
+    }
+
+    /** Camera thread: collects a short burst, then combines it with the pictures taken before. */
+    private fun collect(image: Bitmap, now: Long) {
+        if (now - burstAt < 110) return
+        burstAt = now
+        val w = image.width
+        val h = image.height
+        if (photos.isNotEmpty() && photos[0].argb.size != w * h) photos.clear()
+        val argb = IntArray(w * h).also { image.getPixels(it, 0, w, 0, 0, w, h) }
+        val found = runCatching { vision.segment(image, now) }.getOrNull()
+        if (found == null) unchecked = true
+        val mask = found?.let { m -> ByteArray(w * h) { i -> m.data[(i / w) * m.height / h * m.width + (i % w) * m.width / w] } }
+        burst.add(Plate.Photo(argb, mask))
+        if (burst.size < BURST) return
+        captureRequested = false
+        photos.add(Plate.stackBurst(burst))
+        burst.clear()
+        if (photos.size > 8) photos.removeAt(0)
+        val room = Plate.buildPlate(photos, w, h)
+        val shot = Bitmap.createBitmap(room.argb, w, h, Bitmap.Config.ARGB_8888)
+        val tinted = IntArray(w * h) { if (room.missing[it]) room.argb[it] or 0x00B00000 else room.argb[it] }
+        val preview = Bitmap.createBitmap(tinted, w, h, Bitmap.Config.ARGB_8888)
+        val count = photos.size
+        val checked = !unchecked
+        ui.post { confirmPlate(shot, preview, count, (room.clean * 100).toInt(), checked) }
+    }
+
+    private fun confirmPlate(shot: Bitmap, preview: Bitmap, count: Int, percent: Int, checked: Boolean) {
+        countdown = false
         if (isFinishing || isDestroyed) return
-        if (personSeen) { status.text = "Someone is still in the picture. Your previous room photo was kept."; return }
-        val preview = ImageView(this).apply { setImageBitmap(shot); adjustViewBounds = true; maxHeight = dp(420) }
+        val pictures = if (count == 1) "1 picture" else "$count pictures"
+        val report = when {
+            !checked -> "$pictures. Could not check for people, so look carefully."
+            percent >= 100 -> "$pictures · the whole room is clear. Check that it really is empty."
+            else -> "$pictures · $percent% of the room is clear. Red is where you were: stand somewhere else and add a picture."
+        }
+        val image = ImageView(this).apply { setImageBitmap(preview); adjustViewBounds = true; maxHeight = dp(380) }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(TextView(this@MainActivity).apply { text = report; textSize = 14f; setPadding(0, 0, 0, dp(10)) })
+            addView(image)
+        }
+        status.text = "Check the room picture."
         AlertDialog.Builder(this)
-            .setTitle("Is the room empty?")
-            .setView(preview)
-            .setPositiveButton("Use this") { _, _ -> usePlate(shot) }
-            .setNegativeButton("Discard") { _, _ -> status.text = "Capture discarded." }
+            .setTitle("Room picture")
+            .setView(content)
+            .setCancelable(false)
+            .setPositiveButton("Use this room") { _, _ -> camera.execute { photos.clear() }; usePlate(shot) }
+            .setNeutralButton("Add another") { _, _ -> countDown(3) }
+            .setNegativeButton("Start over") { _, _ -> camera.execute { photos.clear() }; status.text = "Capture discarded." }
             .show()
     }
 
@@ -265,22 +375,25 @@ class MainActivity : ComponentActivity() {
         val now = SystemClock.elapsedRealtime()
         val e = effect
         try {
-            if (noModels()) {
-                captureRequested = false
-            } else if (captureRequested) {
-                captureRequested = false
-                val person = runCatching { vision.segment(image, now)?.let { Plate.personFraction(it.data) > 0.01 } }.getOrNull() == true
-                ui.post { confirmPlate(image, person) }
-            }
+            if (captureRequested && !noModels()) collect(image, now)
             if (!noModels() && renderer.needMask && frames++ % renderer.governor.tier.inferEvery == 0) findPerson(image, now)
             if (!renderer.needMask) lastMask = null
-            val wantsHands = e != null && (e.coverage == "window" || e.id == "portal" && renderer.needMask)
+            val overlay = state == "WINDOW" || state == "MAGIC"
+            val wantsHands = e != null && (overlay || e.id == "portal" && renderer.needMask)
             if (!noModels() && (wantsHands || gestures) && now - handsAt >= if (wantsHands) 30 else 100) {
                 handsAt = now
                 lastHands = vision.hands(image, now)
-                if (gestures && e?.coverage != "window") {
+                if (gestures && !overlay && !countdown) {
                     detector.update(lastHands, now)?.let { g -> ui.post { onGesture(g) } }
                 }
+                if (overlay) follow(lastHands, now)
+            }
+            // While nobody is being tracked the saved room still has to follow the light.
+            val plate = platePixels
+            if (plate != null && !renderer.needMask && now - gainAt >= 500) {
+                gainAt = now
+                val next = Plate.lightingGain(pixels(image), plate, ByteArray(SW * SH))
+                lastGain = FloatArray(3) { lastGain[it] * 0.6f + next[it] * 0.4f }
             }
         } catch (x: Throwable) { // a missing native library is an Error, not an Exception
             Log.e("VanishAR", "tracking", x)
@@ -289,11 +402,42 @@ class MainActivity : ComponentActivity() {
         }
         val p = lastHands.take(2).map { it[9] }.sortedBy { it.x }
         val mask = lastMask
+        val aspect = image.width.toFloat() / image.height
         renderer.shot = Shot(
             image, mask?.data?.direct(), mask?.width ?: 0, mask?.height ?: 0, lastBox, lastGain,
             floatArrayOf(p.getOrNull(0)?.x ?: -1f, p.getOrNull(0)?.y ?: -1f, p.getOrNull(1)?.x ?: -1f, p.getOrNull(1)?.y ?: -1f),
-            Hands.window(lastHands),
+            liveWindow, magic(aspect, now),
         )
+    }
+
+    /** Eases the hands towards where they are now, and keeps the window up through a dropped frame. */
+    private fun follow(found: List<Hand>, now: Long) {
+        val next = found.take(2).sortedBy { it[9].x }
+        if (next.isNotEmpty()) handsSeen = now
+        if (next.isNotEmpty() || now - handsSeen >= 250) {
+            smooth = if (next.size == smooth.size) next.mapIndexed { k, hand ->
+                hand.mapIndexed { i, q -> Point(smooth[k][i].x * 0.35f + q.x * 0.65f, smooth[k][i].y * 0.35f + q.y * 0.65f) }
+            } else next
+        }
+        val box = Hands.window(smooth)
+        if (box != null) {
+            windowSeen = now
+            liveWindow = liveWindow?.let { old -> FloatArray(4) { old[it] * 0.4f + box[it] * 0.6f } } ?: box
+        } else if (now - windowSeen > 350) liveWindow = null
+    }
+
+    private fun magic(aspect: Float, now: Long): Magic? {
+        if (state != "MAGIC") { smooth = if (state == "WINDOW") smooth else emptyList(); magicLevel = 0f; magicAt = now; return null }
+        magicLevel = if (smooth.isEmpty()) 0f else minOf(1f, magicLevel + (now - magicAt) / 220f)
+        magicAt = now
+        val landmarks = FloatArray(84)
+        val palms = FloatArray(8)
+        smooth.forEachIndexed { k, hand ->
+            hand.forEachIndexed { i, q -> landmarks[k * 42 + i * 2] = q.x; landmarks[k * 42 + i * 2 + 1] = q.y }
+            val at = Hands.palm(hand, aspect)
+            floatArrayOf(at.x, at.y, at.r, at.open).copyInto(palms, k * 4)
+        }
+        return Magic(landmarks, palms, smooth.size, magicLevel)
     }
 
     private fun findPerson(image: Bitmap, now: Long) {
@@ -328,13 +472,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun onGesture(g: Gesture) {
+        if (state == "WINDOW" || state == "MAGIC" || countdown) return
+        val idle = state == "IDLE"
+        // Closing only ever hides and opening only ever brings back, so a relaxing hand cannot do the opposite.
+        if ((g == Gesture.CLOSE && !idle) || (g == Gesture.OPEN && idle)) return
+        val coverage = effect?.coverage
+        if (idle && g != Gesture.CLAP && coverage != "full" && coverage != "none") return
         if (!hasPlate || !cooldown.tryFire(SystemClock.elapsedRealtime())) return
-        if (g == Gesture.CLAP && state == "IDLE") {
-            val i = effects.indexOfFirst { it.id == "portal" }
-            picker.setSelection(i)
-            effect = effects[i]
-            view.queueEvent { renderer.select(effects[i]); renderer.vanish() }
-        } else if (g == Gesture.WAVE) toggle()
+        if (g == Gesture.CLAP) {
+            if (!idle) return
+            val portal = effects.first { it.id == "portal" }
+            choose(portal)
+            view.queueEvent { renderer.select(portal); renderer.vanish() }
+        } else toggle()
     }
 
     // Debug builds only: drives every effect for the emulator test (see .github/workflows/android.yml).

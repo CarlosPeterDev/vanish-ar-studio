@@ -1,0 +1,1 @@
+{"id": "magic", "name": "Hand Magic", "coverage": "hands", "timings": {"chargeMs": 0, "coverMs": 0, "holdMs": 0, "revealMs": 0}, "cover": "shields.frag", "particles": {"vert": "web.vert", "frag": "web.frag", "mesh": "quad", "count": 340, "minCount": 200, "blend": "over"}}

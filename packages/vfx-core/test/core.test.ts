@@ -5,7 +5,7 @@ import instant from '../effects/instant.json';
 import ids from '../effects/index.json';
 import updates from '../spec/updates.json';
 import { existsSync, readFileSync } from 'node:fs';
-import { Cooldown, GestureDetector, Governor, TransitionMachine, checksumFor, findUpdate, handWindow, isNewer, lightingGain, personFraction, sceneMismatch, validateManifest } from '../src';
+import { Cooldown, GestureDetector, Governor, TransitionMachine, buildPlate, checksumFor, palm, stackBurst, findUpdate, handWindow, isNewer, lightingGain, personFraction, sceneMismatch, validateManifest } from '../src';
 
 describe('state machine conformance vectors', () => {
   for (const v of spec.vectors) {
@@ -132,4 +132,54 @@ describe('updates', () => {
     expect(findUpdate([release({ assets: [{ name: 'x.exe', size: 1, browser_download_url: 'https://evil.example/x.exe' }] })], '2.0.0', '.exe')).toBeNull();
   });
   it('reads a checksum line', () => expect(checksumFor(`${'a'.repeat(64)}  VanishAR-Setup.exe\n`, 'VanishAR-Setup.exe')).toBe('a'.repeat(64)));
+});
+
+describe('multi-picture room', () => {
+  const W = 40, H = 20;
+  // A plain grey room with a red "person" covering columns x0..x1.
+  const picture = (x0: number, x1: number, light = 1) => {
+    const rgba = new Uint8ClampedArray(W * H * 4), mask = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) {
+      const x = i % W, here = x >= x0 && x < x1;
+      rgba.set(here ? [220, 20, 20, 255] : [100 * light, 110 * light, 120 * light, 255], i * 4);
+      mask[i] = here ? 255 : 0;
+    }
+    return { rgba, mask };
+  };
+  it('fills the room from pictures taken while standing in different places', () => {
+    const room = buildPlate([picture(2, 14), picture(24, 36)], W, H, 1);
+    expect(room.clean).toBe(1);
+    for (let i = 0; i < W * H; i++) expect(Math.abs(room.rgba[i * 4] - 100)).toBeLessThan(3);
+  });
+  it('reports what it never saw and fills it from around', () => {
+    const room = buildPlate([picture(10, 20)], W, H, 0);
+    expect(room.clean).toBeCloseTo(0.75);
+    expect(room.missing[15]).toBe(255);
+    expect(room.rgba[15 * 4]).toBe(100);
+  });
+  it('matches the light of a later picture to the first', () => {
+    const room = buildPlate([picture(2, 14), picture(24, 36, 1.2)], W, H, 1);
+    expect(Math.abs(room.rgba[5 * 4 + 1] - 110)).toBeLessThan(4);
+  });
+  it('drops something that moved during a burst', () => {
+    const burst = stackBurst([picture(0, 0), picture(5, 9), picture(0, 0)].map((p) => ({ rgba: p.rgba, mask: null })));
+    expect(burst.rgba[6 * 4]).toBe(100);
+  });
+});
+
+describe('open and close palm', () => {
+  const pose = (open: boolean) => Array.from({ length: 21 }, (_, i) => {
+    const tip = [8, 12, 16, 20].includes(i), mid = [6, 10, 14, 18].includes(i);
+    return { x: 0.5, y: 0.8 - (i === 0 ? 0 : tip ? (open ? 0.4 : 0.08) : mid ? 0.2 : 0.15) };
+  });
+  const run = (frames: boolean[]) => {
+    const d = new GestureDetector();
+    return frames.map((f, i) => d.update([pose(f)], i * 100)).filter(Boolean);
+  };
+  it('closing the hand is "close" and opening it is "open"', () => expect(run([true, true, true, false, false, false, true, true])).toEqual(['close', 'open']));
+  it('ignores a one-frame flicker', () => expect(run([true, true, false, true, true])).toEqual([]));
+  it('knows how open a palm is', () => {
+    expect(palm(pose(true), 1).open).toBe(1);
+    expect(palm(pose(false), 1).open).toBe(0);
+  });
 });
