@@ -12,8 +12,8 @@ try {
   const page = await browser.newPage();
   await page.addInitScript(() => localStorage.setItem('seenTutorial', '1'));
   const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') console.log('console:', m.text().slice(0, 300)); });
+  page.on('pageerror', (e) => errors.push(e.message.replace(/\s+/g, ' ')));
+  page.on('console', (m) => { if (m.type() === 'error') console.log('console:', m.text().slice(0, 900)); });
   const state = () => page.textContent('#state');
   const reaches = (s, ms = 60_000) => page.waitForFunction((want) => document.getElementById('state').textContent === want, s, { timeout: ms }).then(() => true, () => false);
   await page.goto('http://localhost:5198/');
@@ -35,7 +35,7 @@ try {
     if (!back) break;
     await page.waitForTimeout(700);
   }
-  for (const e of errors.slice(0, 5)) console.log('page error:', e.slice(0, 400));
+  for (const e of errors.slice(0, 5)) console.log('page error:', e.slice(0, 1200));
   check(errors.length === 0, `no page errors (${errors.length})`);
 } finally {
   await browser.close();
