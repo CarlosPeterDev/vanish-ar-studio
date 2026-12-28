@@ -1,1 +1,1 @@
-{"id": "pixels", "name": "Pixel Teleport", "coverage": "full", "timings": {"chargeMs": 150, "coverMs": 1400, "holdMs": 200, "revealMs": 1100}, "cover": "pixels.frag", "particles": {"vert": "pixels.vert", "frag": "block.frag", "mesh": "quad", "count": 2640, "blend": "over"}}
+{"id": "pixels", "name": "Pixel Teleport", "coverage": "full", "timings": {"chargeMs": 150, "coverMs": 1400, "holdMs": 200, "revealMs": 1100}, "cover": "pixels.frag", "particles": {"vert": "pixels.vert", "frag": "block.frag", "mesh": "quad", "count": 2640, "blend": "over"}, "gesture": "three"}

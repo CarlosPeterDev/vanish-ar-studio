@@ -1,0 +1,1 @@
+{"id": "bubbles", "name": "Bubble Burst", "gesture": "pinky", "coverage": "full", "timings": {"chargeMs": 100, "coverMs": 1500, "holdMs": 200, "revealMs": 1300}, "cover": "dissolve.frag", "particles": {"vert": "bubbles.vert", "frag": "bubble.frag", "mesh": "quad", "count": 520, "minCount": 200, "blend": "over"}}

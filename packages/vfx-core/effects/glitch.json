@@ -1,0 +1,1 @@
+{"id": "glitch", "name": "Digital Glitch", "gesture": "swipe-right", "coverage": "full", "timings": {"chargeMs": 100, "coverMs": 1500, "holdMs": 200, "revealMs": 1300}, "cover": "glitch.frag"}

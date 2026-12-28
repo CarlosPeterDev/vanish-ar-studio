@@ -1,0 +1,1 @@
+{"id": "water", "name": "Liquid Body", "gesture": "palm-down", "coverage": "full", "timings": {"chargeMs": 100, "coverMs": 1500, "holdMs": 200, "revealMs": 1300}, "cover": "water.frag"}

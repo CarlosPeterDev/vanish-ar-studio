@@ -1,0 +1,1 @@
+{"id": "fairy", "name": "Fairy Dust", "gesture": "call", "coverage": "hands", "timings": {"chargeMs": 0, "coverMs": 0, "holdMs": 0, "revealMs": 0}, "cover": "fairy.frag"}

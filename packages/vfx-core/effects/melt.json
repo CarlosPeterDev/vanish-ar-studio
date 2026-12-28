@@ -1,0 +1,1 @@
+{"id": "melt", "name": "Melt Away", "gesture": "thumb-down", "coverage": "full", "timings": {"chargeMs": 100, "coverMs": 1500, "holdMs": 200, "revealMs": 1300}, "cover": "melt.frag"}

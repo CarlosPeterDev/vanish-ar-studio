@@ -37,7 +37,13 @@ import java.util.concurrent.Executors
 private const val SW = 90
 private const val SH = 160
 private const val BURST = 5
-private val ICONS = mapOf("gold" to "✨", "instant" to "⚡", "magic" to "🔥", "window" to "🪟", "bats" to "🦇", "dust" to "💨", "portal" to "🌀", "embers" to "🎇", "smoke" to "🌫️", "lightning" to "🌩️", "pixels" to "🧊", "void" to "🕳️")
+private val ICONS = mapOf(
+    "instant" to "⚡", "gold" to "✨", "cloak" to "🧥", "bats" to "🦇", "water" to "💧", "freeze" to "🧊", "shatter" to "🪞", "portal" to "🌀",
+    "dust" to "💨", "sand" to "🏜️", "embers" to "🎇", "smoke" to "🌫️", "lightning" to "🌩️", "glitch" to "📺", "hologram" to "📡", "ghost" to "👻",
+    "melt" to "🫠", "ripple" to "🌊", "slices" to "🔪", "beam" to "🛸", "ink" to "🖋️", "pixels" to "👾", "void" to "🕳️", "bubbles" to "🫧",
+    "petals" to "🌹", "butterflies" to "🦋", "window" to "🪟", "magic" to "🛡️", "fireball" to "🔥", "electric" to "🔌", "orb" to "🔮",
+    "frost" to "❄️", "galaxy" to "🌌", "fairy" to "🧚",
+)
 
 private val PANEL = Color.parseColor("#171325")
 private val CHOSEN = Color.parseColor("#2B2040")
@@ -50,6 +56,11 @@ class MainActivity : ComponentActivity() {
     private lateinit var view: GLSurfaceView
     private lateinit var renderer: Renderer
     private lateinit var effects: List<Effect>
+    private lateinit var gestureDefs: Map<String, GestureDef>
+    private lateinit var hintArt: GestureArt
+    private lateinit var hintText: TextView
+    private lateinit var strip: HorizontalScrollView
+    private var tutorial: AlertDialog? = null
     private val chips = ArrayList<Button>()
     private lateinit var status: TextView
     private lateinit var action: Button
@@ -97,12 +108,19 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         vision = Vision(applicationContext)
         effects = loadEffects(assets)
+        gestureDefs = loadGestures(assets)
         renderer = Renderer(assets) { s -> ui.post { onState(s) } }
         updater = AppUpdater(this)
         build()
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera()
         else permission.launch(Manifest.permission.CAMERA)
         updater.start()
+        // The first visit starts with the tutorial.
+        val prefs = getSharedPreferences("app", MODE_PRIVATE)
+        if (!isAutotest() && !prefs.getBoolean("seenTutorial", false)) {
+            prefs.edit().putBoolean("seenTutorial", true).apply()
+            showTutorial()
+        }
     }
 
     override fun onResume() {
@@ -152,12 +170,12 @@ class MainActivity : ComponentActivity() {
             background = box(Color.parseColor("#B30C0A14"), 16)
             text = "Stand the phone still, then take the room photo."
         }
-        val strip = LinearLayout(this)
+        val row1 = LinearLayout(this)
         for (e in effects) {
             val chip = pill("${ICONS[e.id] ?: "✦"}\n${e.name}") { choose(e) }
             chip.textSize = 12f
             chips.add(chip)
-            strip.addView(chip, LinearLayout.LayoutParams(dp(104), -2).apply { marginEnd = dp(8) })
+            row1.addView(chip, LinearLayout.LayoutParams(dp(104), -2).apply { marginEnd = dp(8) })
         }
         action = pill("Vanish") { toggle() }.apply {
             textSize = 18f; typeface = Typeface.DEFAULT_BOLD
@@ -176,6 +194,18 @@ class MainActivity : ComponentActivity() {
             setOnCheckedChangeListener { _, on -> gestures = on; prefs.edit().putBoolean("gestures", on).apply() }
         }
         val update = pill("⬇ Updates") { updater.checkNow() }
+        val help = pill("? Tutorial") { showTutorial() }
+        // What to do with your hands for the chosen effect.
+        hintArt = GestureArt(this)
+        hintText = TextView(this).apply { setTextColor(Color.WHITE); textSize = 13f }
+        val hint = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = box(PANEL, 14, LINE)
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            addView(hintArt, LinearLayout.LayoutParams(dp(60), dp(48)).apply { marginEnd = dp(10) })
+            addView(hintText, LinearLayout.LayoutParams(0, -2, 1f))
+            setOnClickListener { showTutorial() }
+        }
         fun row(vararg views: Pair<View, Float>) = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             for ((v, weight) in views) addView(v, LinearLayout.LayoutParams(0, -2, weight).apply { marginStart = dp(4); marginEnd = dp(4) })
@@ -184,10 +214,12 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), dp(10), dp(8), dp(8))
             setBackgroundColor(Color.parseColor("#0C0A14"))
-            addView(HorizontalScrollView(this@MainActivity).apply { isHorizontalScrollBarEnabled = false; addView(strip) })
+            addView(hint, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+            strip = HorizontalScrollView(this@MainActivity).apply { isHorizontalScrollBarEnabled = false; addView(row1) }
+            addView(strip)
             addView(action, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); bottomMargin = dp(8) })
             addView(row(captureButton to 1.4f, flipButton to 1f, update to 1.2f))
-            addView(hands, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6) })
+            addView(row(hands to 1.4f, help to 1f), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         }
         val stage = FrameLayout(this).apply {
             addView(view, FrameLayout.LayoutParams(-1, -1))
@@ -215,6 +247,53 @@ class MainActivity : ComponentActivity() {
         view.queueEvent { renderer.select(e) }
         effects.forEachIndexed { i, other -> chips[i].background = box(if (other.id == e.id) CHOSEN else PANEL, 14, if (other.id == e.id) GOLD else LINE) }
         label()
+        val g = gestureDefs.getValue(e.gesture)
+        hintArt.gesture = g
+        hintText.text = "${e.name}: ${g.title}\n${g.how}"
+        val chip = chips[effects.indexOf(e)]
+        strip.post { strip.smoothScrollTo(chip.left - (strip.width - chip.width) / 2, 0) }
+    }
+
+    private fun showTutorial() {
+        if (tutorial?.isShowing == true) return
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(4), dp(16), dp(8))
+        }
+        list.addView(TextView(this).apply {
+            textSize = 14f
+            setPadding(0, 0, 0, dp(10))
+            text = "1. Room photo: step out of the picture and take it.\n" +
+                "2. Make the gesture of an effect. Hold still shapes for about a second.\n" +
+                "3. Come back: repeat the gesture, or close your hand and open it.\n" +
+                "4. Magic effects follow your hands. Thumbs down stops them.\n\n" +
+                "Show your whole hand, in good light. Tap a card to choose its effect."
+        })
+        for (pair in effects.chunked(2)) {
+            val line = LinearLayout(this)
+            for (e in pair) {
+                val g = gestureDefs.getValue(e.gesture)
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    background = box(PANEL, 14, LINE)
+                    setPadding(dp(8), dp(8), dp(8), dp(8))
+                    addView(GestureArt(this@MainActivity).apply { gesture = g }, LinearLayout.LayoutParams(-1, dp(72)))
+                    for ((words, size) in listOf("${ICONS[e.id] ?: "✦"} ${e.name}" to 14f, g.title to 13f, g.how to 11f)) {
+                        addView(TextView(this@MainActivity).apply { text = words; textSize = size; gravity = Gravity.CENTER; setTextColor(Color.WHITE) })
+                    }
+                    setOnClickListener { choose(e); tutorial?.dismiss() }
+                }
+                line.addView(card, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+            }
+            if (pair.size == 1) line.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+            list.addView(line)
+        }
+        tutorial = AlertDialog.Builder(this)
+            .setTitle("How it works")
+            .setView(ScrollView(this).apply { addView(list) })
+            .setPositiveButton("Got it", null)
+            .show()
     }
 
     private fun label() {
@@ -232,14 +311,15 @@ class MainActivity : ComponentActivity() {
         state = s
         label()
         for (chip in chips) { chip.isEnabled = s == "IDLE"; chip.alpha = if (s == "IDLE") 1f else 0.45f }
-        if (s == "WINDOW") status.text = "Make an L with each hand. The empty room shows between them."
-        if (s == "MAGIC") status.text = "One open hand lights up. Two hands raise rune shields."
+        val stop = if (gestures) " Thumbs down stops." else ""
+        if (s == "WINDOW") status.text = "Make an L with each hand. The empty room shows between them.$stop"
+        if (s == "MAGIC") status.text = (if (effect?.id == "magic") "One open hand lights up. Two hands raise rune shields." else "${effect?.name}: show your hands to the camera.") + stop
         if (s == "IDLE") status.text = "Ready."
     }
 
     private fun toggle() {
         val idle = state == "IDLE"
-        if (idle && !hasPlate && effect?.coverage != "hands") { status.text = "Take the room photo first."; return }
+        if (idle && !hasPlate && effect?.coverage != "hands") { status.text = "${effect?.name} needs the empty room. Take the room photo first."; return }
         if (idle) view.queueEvent { renderer.vanish() } else view.queueEvent { renderer.restore() }
     }
 
@@ -354,6 +434,7 @@ class MainActivity : ComponentActivity() {
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
             val mirrored = front
+            camera.execute { detector.unmirrored = !mirrored }
             analysis.setAnalyzer(camera) { image -> image.use { analyse(it, mirrored) } }
             try {
                 provider.unbindAll()
@@ -383,7 +464,8 @@ class MainActivity : ComponentActivity() {
             if (!noModels() && (wantsHands || gestures) && now - handsAt >= if (wantsHands) 30 else 100) {
                 handsAt = now
                 lastHands = vision.hands(image, now)
-                if (gestures && !overlay && !countdown) {
+                if (gestures && !countdown) {
+                    detector.aspect = image.width.toFloat() / image.height
                     detector.update(lastHands, now)?.let { g -> ui.post { onGesture(g) } }
                 }
                 if (overlay) follow(lastHands, now)
@@ -471,20 +553,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun onGesture(g: Gesture) {
-        if (state == "WINDOW" || state == "MAGIC" || countdown) return
-        val idle = state == "IDLE"
-        // Closing only ever hides and opening only ever brings back, so a relaxing hand cannot do the opposite.
-        if ((g == Gesture.CLOSE && !idle) || (g == Gesture.OPEN && idle)) return
-        val coverage = effect?.coverage
-        if (idle && g != Gesture.CLAP && coverage != "full" && coverage != "none") return
-        if (!hasPlate || !cooldown.tryFire(SystemClock.elapsedRealtime())) return
-        if (g == Gesture.CLAP) {
-            if (!idle) return
-            val portal = effects.first { it.id == "portal" }
-            choose(portal)
-            view.queueEvent { renderer.select(portal); renderer.vanish() }
-        } else toggle()
+    /** Each effect answers to its own gesture. Repeating it, or closing and opening a hand, brings you back. */
+    private fun onGesture(g: String) {
+        if (countdown || tutorial?.isShowing == true) return
+        val now = SystemClock.elapsedRealtime()
+        if (state == "WINDOW" || state == "MAGIC") {
+            // Other shapes are part of playing with the effect, so only one of them stops it.
+            if (g == "thumb-down" && cooldown.tryFire(now)) toggle()
+            return
+        }
+        if (state == "VANISHED") {
+            if ((g == "open" || g == effect?.gesture) && cooldown.tryFire(now)) toggle()
+            return
+        }
+        val e = effects.firstOrNull { it.gesture == g } ?: return
+        if (state != "IDLE" || !cooldown.tryFire(now)) return
+        choose(e)
+        if (!hasPlate && e.coverage != "hands") { status.text = "${e.name} needs the empty room. Take the room photo first."; return }
+        status.text = "${gestureDefs.getValue(g).title}: ${e.name}"
+        view.queueEvent { renderer.select(e); renderer.vanish() }
     }
 
     // Debug builds only: drives every effect for the emulator test (see .github/workflows/android.yml).

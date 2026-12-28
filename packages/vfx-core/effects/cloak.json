@@ -1,0 +1,1 @@
+{"id": "cloak", "name": "Invisible Cloak", "gesture": "palm-side", "coverage": "full", "timings": {"chargeMs": 100, "coverMs": 1500, "holdMs": 200, "revealMs": 1300}, "cover": "cloak.frag"}

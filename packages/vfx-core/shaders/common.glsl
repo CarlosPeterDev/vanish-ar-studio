@@ -24,3 +24,11 @@ float region(vec2 uv) { return max(textureLod(uRegion, vec2(uv.x, 1.0 - uv.y), 0
 // Threshold reveal: exactly 0 at coverage 0 and exactly 1 at coverage 1, whatever n (0..1) is.
 float grow(float n) { return smoothstep(n - 0.12, n + 0.12, uCoverage * 1.24 - 0.12); }
 vec2 toClip(vec2 uv) { return vec2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0); }
+// How much of this pixel belongs to the person.
+float body(vec2 uv) { return smoothstep(0.05, 0.3, region(uv)); }
+// 0 at the top of the person, 1 at the bottom.
+float headDown(vec2 uv) { return clamp((uv.y - (uBox.y - uBox.w)) / max(2.0 * uBox.w, 0.05), 0.0, 1.0); }
+// A premultiplied cover colour; nothing at all before the effect starts.
+vec4 paint(vec3 colour, float alpha) { float a = clamp(alpha, 0.0, 1.0) * step(0.0005, gone()); return vec4(colour * a, a); }
+// What an effect leaves in the air fades out after the swap.
+float linger() { return 1.0 - smoothstep(1.05, 1.85, progress()); }

@@ -1,8 +1,8 @@
 import {
-  Cooldown, GestureDetector, Governor, TIERS, TransitionMachine, buildPlate, handWindow, lightingGain, palm, personFraction, sceneMismatch, stackBurst,
+  Cooldown, GestureDetector, Governor, TIERS, TransitionMachine, buildPlate, gestureSvg, handWindow, lightingGain, palm, personFraction, sceneMismatch, stackBurst,
   type EffectManifest, type Frame, type Gesture, type Hand, type Photo, type Tier,
 } from '@vanishar/vfx-core';
-import { effects } from './effects';
+import { effects, gestureOf } from './effects';
 import { Renderer, type Mask } from './renderer';
 import { Hands, Segmenter } from './segmentation';
 import { demoScene } from './demo';
@@ -17,7 +17,12 @@ const quality = $<HTMLSelectElement>('quality');
 const gestures = $<HTMLInputElement>('gestures');
 const sensitivity = $<HTMLInputElement>('sensitivity');
 const status = (text: string) => { $('status').textContent = text; };
-const ICONS: Record<string, string> = { gold: '✨', instant: '⚡', magic: '🔥', window: '🪟', bats: '🦇', dust: '💨', portal: '🌀', embers: '🎇', smoke: '🌫️', lightning: '🌩️', pixels: '🧊', void: '🕳️' };
+const ICONS: Record<string, string> = {
+  instant: '⚡', gold: '✨', cloak: '🧥', bats: '🦇', water: '💧', freeze: '🧊', shatter: '🪞', portal: '🌀', dust: '💨', sand: '🏜️',
+  embers: '🎇', smoke: '🌫️', lightning: '🌩️', glitch: '📺', hologram: '📡', ghost: '👻', melt: '🫠', ripple: '🌊', slices: '🔪',
+  beam: '🛸', ink: '🖋️', pixels: '👾', void: '🕳️', bubbles: '🫧', petals: '🌹', butterflies: '🦋', window: '🪟', magic: '🛡️',
+  fireball: '🔥', electric: '🔌', orb: '🔮', frost: '❄️', galaxy: '🌌', fairy: '🧚',
+};
 const pref = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const savePref = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
@@ -52,7 +57,7 @@ let liveWindow: [number, number, number, number] | null = null;
 let windowSeen = 0, magicLevel = 0, handsSeen = 0, gainAt = 0, capturing = false;
 let smoothHands: Hand[] = [];
 let camSize = [640, 360];
-let raf = 0, last = 0, frameNo = 0, warned = false;
+let raf = 0, last = 0, frameNo = 0, warned = false, watching = false;
 
 const source = (): TexImageSource & CanvasImageSource => (demo ? demo.live : video);
 const tier = (): Tier => (quality.value === 'auto' ? governor.tier : (quality.value as Tier));
@@ -197,7 +202,7 @@ function stop() {
 async function vanish() {
   const e = current();
   if (!renderer || live) return;
-  if (e.coverage !== 'hands' && !plate) { status('Capture the empty room first.'); return; }
+  if (e.coverage !== 'hands' && !plate) { status(`${e.name} needs the empty room. Take the room photo first.`); return; }
   try {
     if (e.coverage === 'full') await ensureSegmenter();
     if (e.coverage === 'window' || e.coverage === 'hands') await ensureTracker();
@@ -215,7 +220,10 @@ async function vanish() {
     live = e.coverage;
     stage.classList.add('fx');
     show(live === 'window' ? 'WINDOW' : 'MAGIC');
-    status(live === 'window' ? 'Make an L with each hand. The empty room shows between them.' : 'One open hand lights up. Two hands raise rune shields.');
+    const how = live === 'window' ? 'Make an L with each hand. The empty room shows between them.'
+      : e.id === 'magic' ? 'One open hand lights up. Two hands raise rune shields.'
+      : `${e.name}: show your hands to the camera.`;
+    status(gestures.checked && !demo ? `${how} Thumbs down stops.` : how);
     if (!raf) raf = requestAnimationFrame(loop);
     return;
   }
@@ -234,37 +242,55 @@ function choose(id: string) {
   for (const b of picker.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.id === id));
   const coverage = current().coverage;
   $('vanish').textContent = coverage === 'window' ? 'Open window' : coverage === 'hands' ? 'Start magic' : 'Vanish';
+  const g = gestureOf(current());
+  $('hint-art').innerHTML = gestureSvg(g);
+  $('hint-title').textContent = `${current().name}: ${g.title}`;
+  $('hint-how').textContent = g.how;
+  for (const b of $('lessons').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.lesson === id));
   return machine.setTimings(current().timings);
 }
 
+/** Each effect answers to its own gesture. Repeating it, or closing and opening a hand, brings you back. */
 function onGesture(g: Gesture) {
-  if (live || capturing) return;
-  const idle = machine.frame().state === 'IDLE';
-  // Closing only ever hides and opening only ever brings back, so a relaxing hand cannot do the opposite.
-  if ((g === 'close' && !idle) || (g === 'open' && idle)) return;
-  const coverage = current().coverage;
-  if (idle && g !== 'clap' && coverage !== 'full' && coverage !== 'none') return;
-  if (!cooldown.tryFire(performance.now())) return;
-  if (g === 'clap') { if (idle) { choose('portal'); void vanish(); } }
-  else if (idle) void vanish();
-  else restore();
+  if (capturing || document.querySelector('dialog[open]')) return;
+  const state = machine.frame().state;
+  const e = effects.find((x) => x.gesture === g);
+  if (live) {
+    // Other shapes are part of playing with the effect, so only one of them stops it.
+    if (g === 'thumb-down' && cooldown.tryFire(performance.now())) restore();
+    return;
+  }
+  if (state === 'VANISHED') {
+    if ((g === 'open' || g === current().gesture) && cooldown.tryFire(performance.now())) restore();
+    return;
+  }
+  if (state !== 'IDLE' || !e || !cooldown.tryFire(performance.now())) return;
+  choose(e.id);
+  savePref('effect', e.id);
+  status(`${gestureOf(e).title}: ${e.name}`);
+  void vanish();
 }
 
 /** Watches for gestures about ten times a second, only while the box is ticked. */
 async function watchGestures() {
-  if (!gestures.checked || demo) return;
+  if (!gestures.checked || demo || watching) return;
+  watching = true;
   try { await ensureTracker(); } catch (e) {
     console.error(e);
+    watching = false;
     gestures.checked = false;
     status('Hand tracking could not load, so gestures are off.');
     return;
   }
   const tick = () => {
-    if (!gestures.checked) return;
-    if (!document.hidden && !live && video.readyState >= 2) {
-      hands = tracker!.run(video, performance.now());
+    if (!gestures.checked) { watching = false; return; }
+    if (!document.hidden && video.readyState >= 2) {
+      // The live overlays already track the hands every frame.
+      const seen = live ? smoothHands : tracker!.run(video, performance.now());
+      if (!live) hands = seen;
       detector.sensitivity = +sensitivity.value;
-      const g = detector.update(hands, performance.now());
+      detector.aspect = camSize[0] / camSize[1];
+      const g = detector.update(seen, performance.now());
       if (g) onGesture(g);
     }
     window.setTimeout(tick, 100);
@@ -387,7 +413,29 @@ for (const e of effects) {
   };
   picker.append(b);
 }
+for (const e of effects) {
+  const g = gestureOf(e);
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.lesson = e.id;
+  b.innerHTML = gestureSvg(g);
+  for (const [tag, text] of [['b', `${ICONS[e.id] ?? '✦'} ${e.name}`], ['span', g.title], ['small', g.how]]) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    b.append(el);
+  }
+  b.onclick = () => {
+    if (choose(e.id)) savePref('effect', e.id);
+    $<HTMLDialogElement>('tutorial').close();
+  };
+  $('lessons').append(b);
+}
 choose(effects.some((e) => e.id === pref('effect')) ? pref('effect')! : effects[0].id);
+const openTutorial = () => { $<HTMLDialogElement>('tutorial').showModal(); $('tutorial').scrollTop = 0; };
+$('open-tutorial').onclick = openTutorial;
+$('hint').onclick = openTutorial;
+// The first visit starts with the tutorial.
+if (!demo && !pref('seenTutorial')) { openTutorial(); savePref('seenTutorial', '1'); }
 $('open-settings').onclick = () => $<HTMLDialogElement>('settings').showModal();
 quality.value = pref('quality') ?? 'auto';
 quality.onchange = () => savePref('quality', quality.value);

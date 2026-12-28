@@ -86,14 +86,60 @@ class CoreTest {
         assertEquals(100, red(room.argb[15]))
     }
 
-    private fun pose(open: Boolean): Hand = List(21) { i ->
-        val rise = if (i == 0) 0f else if (i in listOf(8, 12, 16, 20)) { if (open) 0.4f else 0.08f } else if (i in listOf(6, 10, 14, 18)) 0.2f else 0.15f
-        Point(0.5f, 0.8f - rise)
+    private val gestures: List<GestureDef> by lazy {
+        val all = JSONArray(File("../../../packages/vfx-core/effects/gestures.json").readText())
+        (0 until all.length()).map { all.getJSONObject(it) }.map { o ->
+            fun optional(name: String) = if (o.has(name)) o.getString(name) else null
+            GestureDef(
+                o.getString("id"), o.getString("title"), o.getString("how"), o.getString("fingers"), o.getString("dir"),
+                o.optBoolean("spread"), o.optBoolean("pinch"), o.optBoolean("two"), optional("move"), optional("from"),
+            )
+        }
     }
 
-    @Test fun closingAndOpeningTheHand() {
+    /** Acts out a gesture the way a person would and returns what the detector heard. */
+    private fun perform(def: GestureDef, aspect: Float = 16f / 9f): List<String> {
         val d = GestureDetector()
-        val seen = listOf(true, true, true, false, false, false, true, true).mapIndexed { i, open -> d.update(listOf(pose(open)), 10_000L + i * 100) }
-        assertEquals(listOf(Gesture.CLOSE, Gesture.OPEN), seen.filterNotNull())
+        d.aspect = aspect
+        val seen = ArrayList<String>()
+        var t = 0L
+        fun feed(hands: List<Hand>) {
+            t += 80
+            d.update(hands.map { h -> h.map { Point(it.x / aspect, it.y) } }, t)?.let { seen.add(it) }
+        }
+        fun at(x: Float, y: Float, fingers: String = def.fingers, left: Boolean = false) =
+            poseHand(fingers, def.dir, def.spread, def.pinch, x, y, 0.13f, left)
+        fun two(gap: Float) = listOf(at(0.9f - gap / 2, 0.6f, left = true), at(0.9f + gap / 2, 0.6f))
+        val move = def.move
+        val from = def.from
+        when {
+            move == "in" -> { repeat(5) { feed(two(0.9f)) }; repeat(3) { feed(two(0.12f)) } }
+            move == "out" -> { repeat(5) { feed(two(0.12f)) }; repeat(3) { feed(two(0.9f)) } }
+            move == "wave" -> repeat(12) { i -> feed(listOf(at(0.9f + (i / 2 % 2) * 0.22f, 0.6f))) }
+            move != null -> {
+                val (dx, dy) = mapOf("up" to (0f to -1f), "down" to (0f to 1f), "left" to (1f to 0f), "right" to (-1f to 0f)).getValue(move)
+                val x = 0.9f - dx * 0.2f
+                val y = 0.6f - dy * 0.2f
+                repeat(6) { feed(listOf(at(x, y))) }
+                repeat(4) { i -> feed(listOf(at(x + dx * 0.11f * (i + 1), y + dy * 0.11f * (i + 1)))) }
+                repeat(5) { feed(listOf(at(x + dx * 0.44f, y + dy * 0.44f))) }
+            }
+            from != null -> { repeat(6) { feed(listOf(at(0.9f, 0.6f, from))) }; repeat(6) { feed(listOf(at(0.9f, 0.6f))) } }
+            else -> repeat(20) { feed(if (def.two) two(0.6f) else listOf(at(0.9f, 0.6f))) }
+        }
+        return seen
+    }
+
+    @Test fun everyGestureIsRecognisedAsItselfOnly() {
+        assertTrue(gestures.size >= 30)
+        for (def in gestures) {
+            assertEquals(def.id, listOf(def.id), perform(def))
+            if (def.move == null) assertEquals("${def.id} tall", listOf(def.id), perform(def, 9f / 16f))
+        }
+    }
+
+    @Test fun aStillOpenHandDoesNothing() {
+        assertEquals(emptyList<String>(), perform(GestureDef("", "", "", "11111", "up")))
+        assertEquals(listOf("open"), perform(GestureDef("", "", "", "11111", "up", from = "00000")))
     }
 }

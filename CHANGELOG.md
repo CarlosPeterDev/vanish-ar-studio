@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.0
+
+What's new:
+- 34 effects, up from 12. Every one makes you vanish or puts magic in your hands.
+- 16 new vanishing effects, among them Liquid Body, Invisible Cloak, Deep Freeze, Glass Shatter, Hologram Off, Melt Away, Rose Petals and Butterflies.
+- 6 new hand effects: Fireball, Electric Hands, Energy Orb, Frost Magic, Galaxy in Hand and Fairy Dust.
+- Each effect has its own hand gesture.
+- A tutorial that draws every gesture, and a hint for the chosen effect.
+
+Fixed:
+- Hand effects without flying particles no longer stay blank.
+- The web build on Vercel finds its output folder.
+
 ## 2.1.0
 
 What's new:

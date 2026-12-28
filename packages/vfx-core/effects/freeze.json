@@ -1,0 +1,1 @@
+{"id": "freeze", "name": "Deep Freeze", "gesture": "both-fists", "coverage": "full", "timings": {"chargeMs": 100, "coverMs": 1500, "holdMs": 200, "revealMs": 1300}, "cover": "freeze.frag"}

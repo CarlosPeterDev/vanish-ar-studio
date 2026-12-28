@@ -1,0 +1,1 @@
+{"id": "ink", "name": "Ink Bleed", "gesture": "point-down", "coverage": "full", "timings": {"chargeMs": 100, "coverMs": 1500, "holdMs": 200, "revealMs": 1300}, "cover": "ink.frag"}

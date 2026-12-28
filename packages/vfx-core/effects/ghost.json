@@ -1,0 +1,1 @@
+{"id": "ghost", "name": "Ghost Fade", "gesture": "peace", "coverage": "full", "timings": {"chargeMs": 100, "coverMs": 1500, "holdMs": 200, "revealMs": 1300}, "cover": "ghost.frag"}

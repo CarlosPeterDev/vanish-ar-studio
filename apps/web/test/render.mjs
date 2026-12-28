@@ -57,6 +57,16 @@ try {
   check(changed(one, live) > 0.02, `magic: one hand lights up (${(changed(one, live) * 100).toFixed(1)}% of the picture)`);
   check(changed(two, live) > 0.08, `magic: two hands raise shields (${(changed(two, live) * 100).toFixed(1)}% of the picture)`);
 
+  // The other hand effects: something for one hand and for two, nothing without any.
+  for (const e of list.filter((x) => x.coverage === 'hands' && x.id !== 'magic')) {
+    const none = await shot(`${e.id}-none`, e.id, 0, false, { hands: 0 });
+    check(visible(none, live) === 0, `${e.id}: nothing drawn without a hand`);
+    for (const hands of [1, 2]) {
+      const share = changed(await shot(`${e.id}-${hands}`, e.id, 0, false, { hands }), live);
+      check(share > 0.005 && share < 0.6, `${e.id}: shows on ${hands} hand(s) without flooding the picture (${(share * 100).toFixed(1)}%)`);
+    }
+  }
+
   // The effect must sit on the person, in a wide picture and in a phone's tall one.
   for (const tall of [false, true]) {
     await page.goto(`http://localhost:5199/test/render.html${tall ? '?tall' : ''}`);
@@ -85,8 +95,14 @@ try {
   app.on('pageerror', (e) => { console.log('page error:', e.message); failed++; });
   await app.goto('http://localhost:5199/?demo');
   const state = (s) => app.waitForFunction((x) => document.getElementById('state').textContent === x, s, { timeout: 60000 });
+  await app.click('#open-tutorial');
+  check((await app.locator('#lessons button').count()) === list.length, `app: the tutorial shows all ${list.length} effects`);
+  check((await app.locator('#lessons svg').count()) === list.length, 'app: every effect has a gesture drawing');
+  await app.screenshot({ path: `${out}ui-tutorial.png` });
+  await app.click('#lessons [data-lesson="bats"]');
+  check((await app.textContent('#hint-title')).includes('Bat') && !(await app.locator('#tutorial[open]').count()), 'app: a lesson chooses its effect');
   await app.click('#vanish');
-  check((await app.textContent('#status')).includes('Capture the empty room'), 'app: vanish refused without a room photo');
+  check((await app.textContent('#status')).includes('needs the empty room'), 'app: vanish refused without a room photo');
   await app.click('#capture');
   await app.waitForSelector('#confirm[open]');
   check((await app.textContent('#report')).includes('1 picture'), 'app: the first picture is shown for checking');
@@ -94,7 +110,7 @@ try {
   await app.waitForFunction(() => document.getElementById('confirm').open && document.getElementById('report').textContent.includes('2 pictures'), null, { timeout: 60000 });
   check(true, 'app: a second picture is combined with the first');
   await app.click('button[value="use"]');
-  for (const id of ['gold', 'bats', 'dust', 'portal', 'embers', 'smoke', 'lightning', 'pixels', 'void', 'instant']) {
+  for (const { id } of list.filter((x) => x.coverage === 'full' || x.coverage === 'none').reverse()) {
     await app.click(`[data-id="${id}"]`);
     await app.click('#vanish'); await state('VANISHED'); check(true, `app ${id}: vanished`);
     await app.waitForTimeout(1600);
@@ -113,6 +129,7 @@ try {
 
   if (process.env.SEGMENTATION) {
     const cam = await browser.newPage();
+    await cam.addInitScript(() => localStorage.setItem('seenTutorial', '1'));
     cam.on('pageerror', (e) => { console.log('page error:', e.message); failed++; });
     await cam.goto('http://localhost:5199/');
     await cam.waitForFunction(() => document.getElementById('status').textContent.includes('Camera ready'));

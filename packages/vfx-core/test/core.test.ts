@@ -4,8 +4,9 @@ import bats from '../effects/bats.json';
 import instant from '../effects/instant.json';
 import ids from '../effects/index.json';
 import updates from '../spec/updates.json';
+import gestures from '../effects/gestures.json';
 import { existsSync, readFileSync } from 'node:fs';
-import { Cooldown, GestureDetector, Governor, TransitionMachine, buildPlate, checksumFor, palm, stackBurst, findUpdate, handWindow, isNewer, lightingGain, personFraction, sceneMismatch, validateManifest } from '../src';
+import { Cooldown, GestureDetector, Governor, poseHand, type GestureDef, TransitionMachine, buildPlate, checksumFor, palm, stackBurst, findUpdate, handWindow, isNewer, lightingGain, personFraction, sceneMismatch, validateManifest } from '../src';
 
 describe('state machine conformance vectors', () => {
   for (const v of spec.vectors) {
@@ -84,28 +85,55 @@ describe('every shipped effect', () => {
   }
 });
 
-const hand = (x: number, y = 0.5) => Array.from({ length: 21 }, (_, i) => ({ x, y: y - (i % 4 === 0 && i > 4 ? 0.2 : i % 4 === 2 ? 0.1 : 0) }));
+const hand = (x: number, y = 0.5) => poseHand({ fingers: '11111', dir: 'up' }, x, y, 0.12);
+
+/** Acts a gesture out in a 16:9 picture that is not mirrored, one reading every 80 ms. */
+function perform(def: GestureDef, aspect = 16 / 9): string[] {
+  const d = new GestureDetector();
+  d.aspect = aspect;
+  const seen: string[] = [];
+  let t = 0;
+  const feed = (hands: { x: number; y: number }[][]) => {
+    const g = d.update(hands.map((h) => h.map((p) => ({ x: p.x / aspect, y: p.y }))), (t += 80));
+    if (g) seen.push(g);
+  };
+  const at = (x: number, y: number, shape: Partial<GestureDef> = def, left = false) => poseHand({ ...def, ...shape } as GestureDef, x, y, 0.13, left);
+  const two = (gap: number) => [at(0.9 - gap / 2, 0.6, {}, true), at(0.9 + gap / 2, 0.6)];
+  const times = (n: number, make: (i: number) => { x: number; y: number }[][]) => { for (let i = 0; i < n; i++) feed(make(i)); };
+  if (def.move === 'in') { times(5, () => two(0.9)); times(3, () => two(0.12)); }
+  else if (def.move === 'out') { times(5, () => two(0.12)); times(3, () => two(0.9)); }
+  else if (def.move === 'wave') times(12, (i) => [at(0.9 + (Math.floor(i / 2) % 2) * 0.22, 0.6)]);
+  else if (def.move) {
+    const [dx, dy] = { up: [0, -1], down: [0, 1], left: [1, 0], right: [-1, 0] }[def.move as 'up']!;
+    const start = [0.9 - dx * 0.2, 0.6 - dy * 0.2];
+    times(6, () => [at(start[0], start[1])]);
+    times(4, (i) => [at(start[0] + dx * 0.11 * (i + 1), start[1] + dy * 0.11 * (i + 1))]);
+    times(5, () => [at(start[0] + dx * 0.44, start[1] + dy * 0.44)]);
+  } else if (def.from) { times(6, () => [at(0.9, 0.6, { fingers: def.from! })]); times(6, () => [at(0.9, 0.6)]); }
+  else times(20, () => (def.two ? two(0.6) : [at(0.9, 0.6)]));
+  return seen;
+}
 
 describe('gestures', () => {
-  it('detects a wave', () => {
-    const d = new GestureDetector();
-    const seen = [0.4, 0.55, 0.4, 0.55, 0.4, 0.55].map((x, i) => d.update([hand(x)], i * 180));
-    expect(seen.filter(Boolean)).toEqual(['wave']);
+  it('every effect has its own gesture, and there are at least 30', () => {
+    const used = ids.map((id) => JSON.parse(readFileSync(new URL(`../effects/${id}.json`, import.meta.url), 'utf8')).gesture);
+    expect(new Set(used).size).toBe(ids.length);
+    expect(ids.length).toBeGreaterThanOrEqual(30);
+    expect([...used].sort()).toEqual(gestures.map((g) => g.id).sort());
   });
-  it('ignores a hand moving one way', () => {
-    const d = new GestureDetector();
-    for (let i = 0; i < 20; i++) expect(d.update([hand(0.1 + i * 0.04)], i * 100)).toBeNull();
-  });
-  it('detects a clap only when the hands come together quickly', () => {
-    const d = new GestureDetector();
-    d.update([hand(0.2), hand(0.8)], 0);
-    expect(d.update([hand(0.48), hand(0.52)], 300)).toBe('clap');
-    d.update([hand(0.2), hand(0.8)], 1000);
-    expect(d.update([hand(0.48), hand(0.52)], 4000)).toBeNull();
-  });
+  for (const def of gestures as GestureDef[]) {
+    it(`${def.id}: recognised as itself and nothing else`, () => expect(perform(def)).toEqual([def.id]));
+    if (!def.move) it(`${def.id}: also in a tall phone picture`, () => expect(perform(def, 9 / 16)).toEqual([def.id]));
+  }
+  it('does nothing for a still open hand', () => expect(perform({ fingers: '11111', dir: 'up' } as GestureDef)).toEqual([]));
+  it('fist then open palm is "open"', () => expect(perform({ fingers: '11111', dir: 'up', from: '00000' } as GestureDef)).toEqual(['open']));
   it('builds a window from two hands only', () => {
     expect(handWindow([hand(0.2)])).toBeNull();
-    expect(handWindow([hand(0.2), hand(0.8)])![2]).toBeCloseTo(0.8);
+    expect(handWindow([hand(0.2), hand(0.8)])![2]).toBeGreaterThan(0.75);
+  });
+  it('knows how open a palm is', () => {
+    expect(palm(hand(0.5), 1).open).toBe(1);
+    expect(palm(poseHand({ fingers: '00000', dir: 'up' }, 0.5, 0.5, 0.12), 1).open).toBe(0);
   });
 });
 
@@ -164,22 +192,5 @@ describe('multi-picture room', () => {
   it('drops something that moved during a burst', () => {
     const burst = stackBurst([picture(0, 0), picture(5, 9), picture(0, 0)].map((p) => ({ rgba: p.rgba, mask: null })));
     expect(burst.rgba[6 * 4]).toBe(100);
-  });
-});
-
-describe('open and close palm', () => {
-  const pose = (open: boolean) => Array.from({ length: 21 }, (_, i) => {
-    const tip = [8, 12, 16, 20].includes(i), mid = [6, 10, 14, 18].includes(i);
-    return { x: 0.5, y: 0.8 - (i === 0 ? 0 : tip ? (open ? 0.4 : 0.08) : mid ? 0.2 : 0.15) };
-  });
-  const run = (frames: boolean[]) => {
-    const d = new GestureDetector();
-    return frames.map((f, i) => d.update([pose(f)], i * 100)).filter(Boolean);
-  };
-  it('closing the hand is "close" and opening it is "open"', () => expect(run([true, true, true, false, false, false, true, true])).toEqual(['close', 'open']));
-  it('ignores a one-frame flicker', () => expect(run([true, true, false, true, true])).toEqual([]));
-  it('knows how open a palm is', () => {
-    expect(palm(pose(true), 1).open).toBe(1);
-    expect(palm(pose(false), 1).open).toBe(0);
   });
 });

@@ -1,0 +1,1 @@
+{"id": "butterflies", "name": "Butterflies", "gesture": "love", "coverage": "full", "timings": {"chargeMs": 100, "coverMs": 1500, "holdMs": 200, "revealMs": 1300}, "cover": "dissolve.frag", "particles": {"vert": "butterflies.vert", "frag": "butterflies-shape.frag", "mesh": "quad", "count": 130, "minCount": 60, "blend": "over"}}

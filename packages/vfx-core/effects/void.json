@@ -1,1 +1,1 @@
-{"id": "void", "name": "Cosmic Void", "coverage": "full", "timings": {"chargeMs": 200, "coverMs": 1500, "holdMs": 250, "revealMs": 1200}, "cover": "void.frag"}
+{"id": "void", "name": "Cosmic Void", "coverage": "full", "timings": {"chargeMs": 200, "coverMs": 1500, "holdMs": 250, "revealMs": 1200}, "cover": "void.frag", "gesture": "two-point"}

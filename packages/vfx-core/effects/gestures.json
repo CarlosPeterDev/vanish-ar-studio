@@ -1,0 +1,260 @@
+[
+{
+"id": "close",
+"title": "Close your hand",
+"how": "Show an open palm, then close it into a fist.",
+"fingers": "00000",
+"dir": "up",
+"from": "11111"
+},
+{
+"id": "point-up",
+"title": "Point up",
+"how": "Raise only your index finger and hold.",
+"fingers": "01000",
+"dir": "up"
+},
+{
+"id": "point-side",
+"title": "Point sideways",
+"how": "Point your index finger to the side and hold.",
+"fingers": "01000",
+"dir": "side"
+},
+{
+"id": "point-down",
+"title": "Point down",
+"how": "Point your index finger at the floor and hold.",
+"fingers": "01000",
+"dir": "down"
+},
+{
+"id": "peace",
+"title": "Peace sign",
+"how": "Index and middle finger up, spread apart. Hold.",
+"fingers": "01100",
+"dir": "up",
+"spread": true
+},
+{
+"id": "together",
+"title": "Two fingers together",
+"how": "Index and middle finger up, touching. Hold.",
+"fingers": "01100",
+"dir": "up"
+},
+{
+"id": "peace-down",
+"title": "Peace upside down",
+"how": "Index and middle finger pointing down, spread. Hold.",
+"fingers": "01100",
+"dir": "down",
+"spread": true
+},
+{
+"id": "three",
+"title": "Three fingers",
+"how": "Index, middle and ring finger up. Hold.",
+"fingers": "01110",
+"dir": "up"
+},
+{
+"id": "four",
+"title": "Four fingers",
+"how": "All fingers up, thumb folded in. Hold.",
+"fingers": "01111",
+"dir": "up"
+},
+{
+"id": "rock",
+"title": "Rock sign",
+"how": "Index and little finger up. Hold.",
+"fingers": "01001",
+"dir": "up"
+},
+{
+"id": "love",
+"title": "Love sign",
+"how": "Thumb, index and little finger out. Hold.",
+"fingers": "11001",
+"dir": "up"
+},
+{
+"id": "call",
+"title": "Call me",
+"how": "Thumb and little finger out. Hold.",
+"fingers": "10001",
+"dir": "up"
+},
+{
+"id": "pinky",
+"title": "Little finger",
+"how": "Raise only your little finger. Hold.",
+"fingers": "00001",
+"dir": "up"
+},
+{
+"id": "thumb-up",
+"title": "Thumbs up",
+"how": "Fist with the thumb pointing up. Hold.",
+"fingers": "10000",
+"dir": "up"
+},
+{
+"id": "thumb-down",
+"title": "Thumbs down",
+"how": "Fist with the thumb pointing down. Hold.",
+"fingers": "10000",
+"dir": "down"
+},
+{
+"id": "thumb-side",
+"title": "Thumb sideways",
+"how": "Fist with the thumb pointing to the side. Hold.",
+"fingers": "10000",
+"dir": "side"
+},
+{
+"id": "gun",
+"title": "L shape",
+"how": "Thumb and index finger out, one hand. Hold.",
+"fingers": "11000",
+"dir": "up"
+},
+{
+"id": "ok",
+"title": "OK sign",
+"how": "Touch thumb to index, other fingers up. Hold.",
+"fingers": "00111",
+"dir": "up",
+"pinch": true
+},
+{
+"id": "claw",
+"title": "Three with thumb",
+"how": "Thumb, index and middle finger out. Hold.",
+"fingers": "11100",
+"dir": "up"
+},
+{
+"id": "palm-side",
+"title": "Flat hand sideways",
+"how": "Open hand with fingers pointing to the side. Hold.",
+"fingers": "11111",
+"dir": "side"
+},
+{
+"id": "palm-down",
+"title": "Open hand down",
+"how": "Open hand with fingers pointing down. Hold.",
+"fingers": "11111",
+"dir": "down"
+},
+{
+"id": "swipe-up",
+"title": "Swipe up",
+"how": "Sweep your open hand quickly upwards.",
+"fingers": "11111",
+"dir": "up",
+"move": "up"
+},
+{
+"id": "swipe-down",
+"title": "Swipe down",
+"how": "Sweep your open hand quickly downwards.",
+"fingers": "11111",
+"dir": "up",
+"move": "down"
+},
+{
+"id": "swipe-left",
+"title": "Swipe left",
+"how": "Sweep your open hand quickly to your left.",
+"fingers": "11111",
+"dir": "up",
+"move": "left"
+},
+{
+"id": "swipe-right",
+"title": "Swipe right",
+"how": "Sweep your open hand quickly to your right.",
+"fingers": "11111",
+"dir": "up",
+"move": "right"
+},
+{
+"id": "wave",
+"title": "Wave",
+"how": "Wave your open hand side to side.",
+"fingers": "11111",
+"dir": "up",
+"move": "wave"
+},
+{
+"id": "clap",
+"title": "Clap",
+"how": "Hold both hands apart, then bring them together.",
+"fingers": "11111",
+"dir": "up",
+"two": true,
+"move": "in"
+},
+{
+"id": "stretch",
+"title": "Pull apart",
+"how": "Hold both hands together, then pull them apart.",
+"fingers": "11111",
+"dir": "up",
+"two": true,
+"move": "out"
+},
+{
+"id": "frame",
+"title": "Two L frames",
+"how": "Make an L with each hand and hold.",
+"fingers": "11000",
+"dir": "up",
+"two": true
+},
+{
+"id": "both-open",
+"title": "Both palms up",
+"how": "Show both open hands and hold still.",
+"fingers": "11111",
+"dir": "up",
+"two": true
+},
+{
+"id": "both-fists",
+"title": "Two fists",
+"how": "Hold up both fists.",
+"fingers": "00000",
+"dir": "up",
+"two": true
+},
+{
+"id": "two-point",
+"title": "Two index fingers",
+"how": "Point up with both hands. Hold.",
+"fingers": "01000",
+"dir": "up",
+"two": true
+},
+{
+"id": "two-peace",
+"title": "Double peace",
+"how": "A peace sign with each hand. Hold.",
+"fingers": "01100",
+"dir": "up",
+"two": true,
+"spread": true
+},
+{
+"id": "two-thumbs",
+"title": "Two thumbs up",
+"how": "Both thumbs up. Hold.",
+"fingers": "10000",
+"dir": "up",
+"two": true
+}
+]

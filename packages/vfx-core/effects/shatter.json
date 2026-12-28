@@ -1,0 +1,1 @@
+{"id": "shatter", "name": "Glass Shatter", "gesture": "stretch", "coverage": "full", "timings": {"chargeMs": 100, "coverMs": 1500, "holdMs": 200, "revealMs": 1300}, "cover": "shatter.frag", "particles": {"vert": "shatter.vert", "frag": "shard.frag", "mesh": "quad", "count": 264, "minCount": 264, "blend": "over"}}

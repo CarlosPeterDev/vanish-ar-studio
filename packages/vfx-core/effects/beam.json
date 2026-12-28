@@ -1,0 +1,1 @@
+{"id": "beam", "name": "Light Beam", "gesture": "point-up", "coverage": "full", "timings": {"chargeMs": 100, "coverMs": 1500, "holdMs": 200, "revealMs": 1300}, "cover": "beam.frag"}

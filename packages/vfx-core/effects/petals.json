@@ -1,0 +1,1 @@
+{"id": "petals", "name": "Rose Petals", "gesture": "two-peace", "coverage": "full", "timings": {"chargeMs": 100, "coverMs": 1500, "holdMs": 200, "revealMs": 1300}, "cover": "dissolve.frag", "particles": {"vert": "petals.vert", "frag": "petals-shape.frag", "mesh": "quad", "count": 420, "minCount": 60, "blend": "over"}}

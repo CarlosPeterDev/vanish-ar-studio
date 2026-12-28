@@ -231,8 +231,6 @@ class Renderer(private val assets: AssetManager, private val onState: (String) -
     private fun drawMagic(e: Effect, s: Shot, aspect: Float, now: Long) {
         val m = s.magic ?: return
         if (m.count == 0) return
-        val parts = e.particles ?: return
-        val count = maxOf(parts.minCount, (parts.count * governor.tier.particles).roundToInt())
         glEnable(GL_BLEND)
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
         fun use(p: Int, n: Int) {
@@ -248,6 +246,8 @@ class Renderer(private val assets: AssetManager, private val onState: (String) -
         }
         use(program("fullscreen.vert", e.cover ?: return, false, true), 0)
         glDrawArrays(GL_TRIANGLES, 0, 3)
+        val parts = e.particles ?: return
+        val count = maxOf(parts.minCount, (parts.count * governor.tier.particles).roundToInt())
         val mesh = if (parts.mesh == "bat") 1 else 2
         glBindVertexArray(vaos[mesh])
         use(program(parts.vert, parts.frag, true, false), count)

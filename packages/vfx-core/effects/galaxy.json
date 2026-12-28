@@ -1,0 +1,1 @@
+{"id": "galaxy", "name": "Galaxy in Hand", "gesture": "thumb-side", "coverage": "hands", "timings": {"chargeMs": 0, "coverMs": 0, "holdMs": 0, "revealMs": 0}, "cover": "galaxy.frag"}

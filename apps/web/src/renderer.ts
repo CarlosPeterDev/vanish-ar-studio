@@ -148,7 +148,9 @@ export class Renderer {
     };
     set(this.program('fullscreen.vert', e.cover!, false, true), 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    const p = e.particles!, count = Math.max(p.minCount ?? 1, Math.round(p.count * (i.quality ?? 1)));
+    const p = e.particles;
+    if (!p) return;
+    const count = Math.max(p.minCount ?? 1, Math.round(p.count * (i.quality ?? 1)));
     gl.bindVertexArray(this.meshes[p.mesh].vao);
     set(this.program(p.vert, p.frag, true, false), count);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, this.meshes[p.mesh].count, count);

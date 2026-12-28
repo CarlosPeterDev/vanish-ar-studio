@@ -1,0 +1,1 @@
+{"id": "ripple", "name": "Water Ripple", "gesture": "together", "coverage": "full", "timings": {"chargeMs": 100, "coverMs": 1500, "holdMs": 200, "revealMs": 1300}, "cover": "ripple.frag"}

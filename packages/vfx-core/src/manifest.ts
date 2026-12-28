@@ -4,6 +4,8 @@ export interface Particles { vert: string; frag: string; mesh: 'bat' | 'quad'; c
 export interface EffectManifest {
   id: string;
   name: string;
+  /** The hand gesture that starts it (an id from effects/gestures.json). */
+  gesture: string;
   /** 'full' obscures the subject before the swap; 'none' swaps at once; 'window' and 'hands' are live overlays that follow the hands. */
   coverage: 'full' | 'none' | 'window' | 'hands';
   timings: Timings;
@@ -17,6 +19,7 @@ export function validateManifest(raw: unknown): EffectManifest {
   if (!m || typeof m !== 'object') fail('not an object');
   if (!/^[a-z][a-z0-9-]*$/.test(m.id ?? '')) fail('id must be kebab-case');
   if (!m.name) fail('name is required');
+  if (!m.gesture) fail('gesture is required');
   if (!['full', 'none', 'window', 'hands'].includes(m.coverage)) fail('coverage must be "full", "none", "window" or "hands"');
   for (const k of ['chargeMs', 'coverMs', 'holdMs', 'revealMs'] as const) {
     const v = m.timings?.[k];

@@ -8,10 +8,30 @@ Google's MediaPipe library, used to find the person, says it can send Google usa
 Download from the [latest release](../../releases/latest). The old one-file web app is unchanged in the
 [`legacy-web-v1`](../../tree/legacy-web-v1) branch.
 
-Effects: Gold Dust, Instant Vanish, Hand Magic, Hand Window, Bat Swarm, Dust Snap, Mystic Portal, Ember Cloak,
-Shadow Smoke, Arc Lightning, Pixel Teleport, Cosmic Void.
+34 effects, each with its own hand gesture. The apps have a tutorial that draws every one.
 
-Gestures (on by default): close your open hand to vanish and open it to come back; wave toggles; clap starts the portal.
+| Effect | Gesture | Effect | Gesture |
+|---|---|---|---|
+| Instant Vanish | Close your hand | Gold Dust | Swipe up |
+| Invisible Cloak | Flat hand sideways | Bat Swarm | Wave |
+| Liquid Body | Open hand down | Deep Freeze | Two fists |
+| Glass Shatter | Pull apart | Mystic Portal | Clap |
+| Dust Snap | OK sign | Sandstorm | Swipe left |
+| Ember Cloak | Thumbs up | Shadow Smoke | Swipe down |
+| Arc Lightning | Rock sign | Digital Glitch | Swipe right |
+| Hologram Off | Four fingers | Ghost Fade | Peace sign |
+| Melt Away | Thumbs down | Water Ripple | Two fingers together |
+| Sliced Away | Point sideways | Light Beam | Point up |
+| Ink Bleed | Point down | Pixel Teleport | Three fingers |
+| Cosmic Void | Two index fingers | Bubble Burst | Little finger |
+| Rose Petals | Double peace | Butterflies | Love sign |
+| Hand Window | Two L frames | Hand Magic | Both palms up |
+| Fireball | L shape | Electric Hands | Three with thumb |
+| Energy Orb | Two thumbs up | Frost Magic | Peace upside down |
+| Galaxy in Hand | Thumb sideways | Fairy Dust | Call me |
+
+To come back, repeat the effect's gesture, or close your hand and open it. Thumbs down stops the hand window and
+the hand magic.
 
 ## Install
 From the [Releases](../../releases) page download the `.apk` (Android 10 or newer) or `VanishAR-Setup-….exe`
@@ -39,7 +59,8 @@ Hotkeys: `Ctrl+Alt+V` vanish, `Ctrl+Alt+R` restore, `Ctrl+Alt+C` capture the roo
 | Android person and hand tracking | **Not tested**: the models cannot run on the CI emulator |
 | Windows app | CI starts the packaged app and runs one vanish on a demo scene |
 | Windows virtual camera | CI installs it, another program reads the live and the vanished picture from it, uninstall removes it. Not tried in Zoom or a browser |
-| Real person on a real camera, speed on real devices, hand gestures | **Not tested** |
+| The 34 gestures | Each is told apart from the others using computer-generated hand shapes only |
+| Real person on a real camera, speed on real devices, gestures with real hands | **Not tested** |
 | Upgrading from one release to the next | **Not tested** (needs two stable releases) |
 | Code signing for Windows | Not implemented |
 
