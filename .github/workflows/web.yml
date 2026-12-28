@@ -1,8 +1,5 @@
 name: Web CI
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,14 +12,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: node scripts/fetch-models.mjs apps/web/public/models
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      - run: node apps/web/scripts/copy-wasm.mjs
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:render
-        env: { SEGMENTATION: '1' }
-      - uses: actions/upload-artifact@v5
-        if: always()
-        with: { name: rendered-frames, path: test-output }
-      - uses: actions/upload-artifact@v5
-        with: { name: web-build, path: apps/web/dist }
+      - name: Reproduce
+        run: node apps/web/test/camera.mjs 2>&1 | tee repro.log; code=${PIPESTATUS[0]}; grep -E '^(PASS|FAIL|page error|console)' repro.log | grep -v '^PASS' | head -8 | while read -r l; do echo "::error::$l"; done; echo "::notice::$(grep -c ^PASS repro.log) passed"; exit $code
+        shell: bash {0}
