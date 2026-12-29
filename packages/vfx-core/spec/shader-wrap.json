@@ -1,0 +1,13 @@
+{
+ "common": "// common\n",
+ "grade": "// grade\n",
+ "cover": "in vec2 vUv;\nout vec4 o;\nvoid main() { o = vec4(1.0); }\n",
+ "vert": "layout(location = 0) in vec3 aPos;\nvoid main() { gl_Position = vec4(aPos, 1.0); }\n",
+ "frag": "precision highp float;\nout vec4 o;\nvoid main() { o = vec4(1.0); }\n",
+ "expect": {
+  "cover": "#version 300 es\n// common\n// grade\nin vec2 vUv;\nout vec4 o;\nvoid effectMain() { o = vec4(1.0); }\n\nvoid main() {\n  effectMain();\n  if (o.a > 0.0 && (uTint > 0.0 || uBright != 1.0 || uGlow > 0.0)) {\n    vec3 c = o.rgb / o.a;\n    float w = smoothstep(0.03, 0.2, min(distance(c, self(vUv)), distance(c, room(vUv))));\n    o.rgb = mix(c, grade(c), w) * o.a;\n  }\n}\n",
+  "overlay": "#version 300 es\n// common\n// grade\nin vec2 vUv;\nout vec4 o;\nvoid effectMain() { o = vec4(1.0); }\n\nvoid main() {\n  effectMain();\n  float m = max(o.a, max(o.r, max(o.g, o.b)));\n  if (m > 0.0) o.rgb = grade(o.rgb / m) * m;\n  o *= uOpacity;\n}\n",
+  "particles": "#version 300 es\n// common\nuniform float uPace;\n#define uTime (uTime * uPace)\nuniform float uSize, uSpread;\nuniform vec2 uWind;\nlayout(location = 0) in vec3 aPosIn;\nvec3 aPos;\nvoid effectMain() { gl_Position = vec4(aPos, 1.0); }\n\nvoid main() {\n  aPos = vec3(aPosIn.xy * uSize, aPosIn.z);\n  effectMain();\n  if (gl_Position.x < 1.9) {\n    vec2 centre = toClip(uBox.xy);\n    gl_Position.xy = centre + (gl_Position.xy - centre) * uSpread + vec2(uWind.x, uWind.y) * 0.35 * clamp(progress(), 0.0, 1.5);\n  }\n}\n",
+  "sprite": "#version 300 es\nprecision highp float;\n// grade\n\nout vec4 o;\nvoid effectMain() { o = vec4(1.0); }\n\nvoid main() {\n  effectMain();\n  float m = max(o.a, max(o.r, max(o.g, o.b)));\n  if (m > 0.0) o.rgb = grade(o.rgb / m) * m;\n  o *= uOpacity;\n}\n"
+ }
+}

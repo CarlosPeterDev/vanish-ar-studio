@@ -98,7 +98,7 @@ object Hands {
     }
 }
 
-private val PAIRS = mapOf("gun" to "frame", "point-up" to "two-point", "peace" to "two-peace", "thumb-up" to "two-thumbs")
+private val PAIRS = mapOf("gun" to "frame", "point-up" to "two-point", "peace" to "two-peace", "thumb-up" to "two-thumbs", "ok" to "two-ok", "love" to "two-love", "rock" to "two-rock", "three" to "two-three", "call" to "two-call", "pinky" to "two-pinky")
 
 /** A gesture is an id from gestures.json, or "open" (fist -> open palm), which only ever brings you back. */
 class GestureDetector(var sensitivity: Float = 0.5f) {

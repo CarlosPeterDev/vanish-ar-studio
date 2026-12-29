@@ -8,7 +8,7 @@ Google's MediaPipe library, used to find the person, says it can send Google usa
 Download from the [latest release](../../releases/latest). The old one-file web app is unchanged in the
 [`legacy-web-v1`](../../tree/legacy-web-v1) branch.
 
-34 effects, each with its own hand gesture. The apps have a tutorial that draws every one.
+40 effects, each with its own hand gesture. The apps have a tutorial that draws every one.
 
 | Effect | Gesture | Effect | Gesture |
 |---|---|---|---|
@@ -29,9 +29,15 @@ Download from the [latest release](../../releases/latest). The old one-file web 
 | Fireball | L shape | Electric Hands | Three with thumb |
 | Energy Orb | Two thumbs up | Frost Magic | Peace upside down |
 | Galaxy in Hand | Thumb sideways | Fairy Dust | Call me |
+| Optical Cloaking | Double OK | Hologram Disintegration | Double love sign |
+| Armor Scan | Double rock sign | Quantum Teleport | Double three |
+| Energy Shield | Double call me | Reality Break | Two little fingers |
 
-To come back, repeat the effect's gesture, or close your hand and open it. Thumbs down stops the hand window and
-the hand magic.
+To come back, repeat the effect's gesture, or close your hand and open it. Thumbs down stops the live effects
+(hand window, hand magic and Energy Shield). Choose another effect at any time: it takes over from the running one.
+
+**Settings** change colours, speed, durations and particles per effect, and keep named profiles. Not every control
+applies to every effect; only those that do are shown. Particle lifetime and emission rate are not adjustable.
 
 ## Install
 From the [Releases](../../releases) page download the `.apk` (Android 10 or newer) or `VanishAR-Setup-….exe`
@@ -54,12 +60,14 @@ Hotkeys: `Ctrl+Alt+V` vanish, `Ctrl+Alt+R` restore, `Ctrl+Alt+C` capture the roo
 | Part | Status |
 |---|---|
 | Shared logic (TypeScript and Kotlin against the same vectors) | Unit tested |
+| Effect switching, failed loading, profiles | Unit tested; switching also tested in a browser |
+| Portal freeze | Reproduced in CI, then tested in CI with the real models on a fake camera (web engine, which the Windows app uses) |
 | Web effects: the swap stays hidden | Pixel tested on a synthetic scene |
 | Android app | CI builds it, compiles every effect and runs one vanish on an emulator |
 | Android person and hand tracking | **Not tested**: the models cannot run on the CI emulator |
 | Windows app | CI starts the packaged app and runs one vanish on a demo scene |
 | Windows virtual camera | CI installs it, another program reads the live and the vanished picture from it, uninstall removes it. Not tried in Zoom or a browser |
-| The 34 gestures | Each is told apart from the others using computer-generated hand shapes only |
+| The 40 gestures | Each is told apart from the others using computer-generated hand shapes only |
 | Real person on a real camera, speed on real devices, gestures with real hands | **Not tested** |
 | Upgrading from one release to the next | **Not tested** (needs two stable releases) |
 | Code signing for Windows | Not implemented |
@@ -84,5 +92,6 @@ Add `?demo` to the address to try it without a camera.
 
 ## Develop
 
-`npm test`, `npm run typecheck`, `npm run build`, `npm run test:render`.
+`npm test`, `npm run typecheck`, `npm run build`, `npm run test:render`, and `node apps/web/test/camera.mjs`
+(needs the models: `node scripts/fetch-models.mjs apps/web/public/models`).
 Design and decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

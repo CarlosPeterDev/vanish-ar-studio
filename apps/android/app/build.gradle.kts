@@ -4,7 +4,7 @@ plugins {
 }
 
 // Releases take their version from the tag: vMAJOR.MINOR.PATCH.
-val version = System.getenv("VERSION_NAME")?.removePrefix("v")?.takeIf { it.isNotBlank() } ?: "2.2.0"
+val version = System.getenv("VERSION_NAME")?.removePrefix("v")?.takeIf { it.isNotBlank() } ?: "2.3.0"
 val (major, minor, patch) = version.substringBefore('-').split('.').map { it.toInt() }
 check(minor < 1000 && patch < 1000) { "Minor and patch versions must be below 1000" }
 

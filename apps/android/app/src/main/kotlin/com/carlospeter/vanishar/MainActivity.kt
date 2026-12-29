@@ -43,6 +43,7 @@ private val ICONS = mapOf(
     "melt" to "🫠", "ripple" to "🌊", "slices" to "🔪", "beam" to "🛸", "ink" to "🖋️", "pixels" to "👾", "void" to "🕳️", "bubbles" to "🫧",
     "petals" to "🌹", "butterflies" to "🦋", "window" to "🪟", "magic" to "🛡️", "fireball" to "🔥", "electric" to "🔌", "orb" to "🔮",
     "frost" to "❄️", "galaxy" to "🌌", "fairy" to "🧚",
+    "optical" to "🫥", "disintegrate" to "🧿", "armorscan" to "🦾", "teleport" to "⚛️", "shield" to "🔰", "reality" to "🧩",
 )
 
 private val PANEL = Color.parseColor("#171325")
@@ -50,13 +51,20 @@ private val CHOSEN = Color.parseColor("#2B2040")
 private val LINE = Color.parseColor("#2E2748")
 private val GOLD = Color.parseColor("#FFC24D")
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), SettingsPanel.Host, Renderer.Events {
     private val ui = Handler(Looper.getMainLooper())
     private val camera = Executors.newSingleThreadExecutor()
     private lateinit var view: GLSurfaceView
     private lateinit var renderer: Renderer
-    private lateinit var effects: List<Effect>
+    override lateinit var effects: List<Effect>
     private lateinit var gestureDefs: Map<String, GestureDef>
+    override val gestures: Map<String, GestureDef> get() = gestureDefs
+    override lateinit var settings: AppSettings
+    override lateinit var profiles: Profiles
+    private lateinit var settingsPanel: SettingsPanel
+    private lateinit var controls: View
+    /** The effect whose pictures are being drawn, for the camera thread. */
+    @Volatile private var running: Effect? = null
     private lateinit var hintArt: GestureArt
     private lateinit var hintText: TextView
     private lateinit var strip: HorizontalScrollView
@@ -77,7 +85,7 @@ class MainActivity : ComponentActivity() {
     // Read and written on the camera thread unless marked otherwise.
     private lateinit var vision: Vision
     @Volatile private var effect: Effect? = null
-    @Volatile private var gestures = false
+    @Volatile private var handsOn = false
     @Volatile private var platePixels: IntArray? = null
     @Volatile private var captureRequested = false
     private var lastMask: Mask? = null
@@ -88,6 +96,8 @@ class MainActivity : ComponentActivity() {
     private var handsAt = 0L
     private var warned = false
     private var gainAt = 0L
+    @Volatile private var segmentMs = 0f
+    @Volatile private var handsMs = 0f
     private var smooth: List<Hand> = emptyList()
     private var handsSeen = 0L
     private var magicLevel = 0f
@@ -109,14 +119,18 @@ class MainActivity : ComponentActivity() {
         vision = Vision(applicationContext)
         effects = loadEffects(assets)
         gestureDefs = loadGestures(assets)
-        renderer = Renderer(assets) { s -> ui.post { onState(s) } }
+        val prefs = getSharedPreferences("app", MODE_PRIVATE)
+        settings = AppSettings(prefs)
+        profiles = Profiles.parse(prefs.getString("profiles", null))
+        renderer = Renderer(assets, this)
+        applySettings()
+        saveProfiles(false)
         updater = AppUpdater(this)
         build()
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera()
         else permission.launch(Manifest.permission.CAMERA)
         updater.start()
         // The first visit starts with the tutorial.
-        val prefs = getSharedPreferences("app", MODE_PRIVATE)
         if (!isAutotest() && !prefs.getBoolean("seenTutorial", false)) {
             prefs.edit().putBoolean("seenTutorial", true).apply()
             showTutorial()
@@ -190,11 +204,12 @@ class MainActivity : ComponentActivity() {
         val hands = Switch(this).apply {
             text = "Hand gestures"; setTextColor(Color.WHITE)
             isChecked = prefs.getBoolean("gestures", true)
-            gestures = isChecked
-            setOnCheckedChangeListener { _, on -> gestures = on; prefs.edit().putBoolean("gestures", on).apply() }
+            handsOn = isChecked
+            setOnCheckedChangeListener { _, on -> handsOn = on; prefs.edit().putBoolean("gestures", on).apply() }
         }
         val update = pill("⬇ Updates") { updater.checkNow() }
         val help = pill("? Tutorial") { showTutorial() }
+        val gear = pill("⚙ Settings") { openSettings() }
         // What to do with your hands for the chosen effect.
         hintArt = GestureArt(this)
         hintText = TextView(this).apply { setTextColor(Color.WHITE); textSize = 13f }
@@ -219,7 +234,7 @@ class MainActivity : ComponentActivity() {
             addView(strip)
             addView(action, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); bottomMargin = dp(8) })
             addView(row(captureButton to 1.4f, flipButton to 1f, update to 1.2f))
-            addView(row(hands to 1.4f, help to 1f), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+            addView(row(hands to 1.4f, help to 1f, gear to 1f), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         }
         val stage = FrameLayout(this).apply {
             addView(view, FrameLayout.LayoutParams(-1, -1))
@@ -231,6 +246,10 @@ class MainActivity : ComponentActivity() {
             addView(stage, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(panel, LinearLayout.LayoutParams(-1, -2))
         }
+        controls = panel
+        settingsPanel = SettingsPanel(this, this)
+        root.addView(settingsPanel.view, LinearLayout.LayoutParams(-1, 0, 1.2f))
+        settingsPanel.view.visibility = View.GONE
         setContentView(root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -240,11 +259,15 @@ class MainActivity : ComponentActivity() {
         choose(effects.firstOrNull { it.id == prefs.getString("effect", "gold") } ?: effects[0])
     }
 
+    /** Choosing while another effect runs switches straight to it. */
     private fun choose(e: Effect) {
-        if (state != "IDLE") return
-        effect = e
+        paint(e)
         getSharedPreferences("app", MODE_PRIVATE).edit().putString("effect", e.id).apply()
         view.queueEvent { renderer.select(e) }
+    }
+
+    private fun paint(e: Effect) {
+        effect = e
         effects.forEachIndexed { i, other -> chips[i].background = box(if (other.id == e.id) CHOSEN else PANEL, 14, if (other.id == e.id) GOLD else LINE) }
         label()
         val g = gestureDefs.getValue(e.gesture)
@@ -252,6 +275,68 @@ class MainActivity : ComponentActivity() {
         hintText.text = "${e.name}: ${g.title}\n${g.how}"
         val chip = chips[effects.indexOf(e)]
         strip.post { strip.smoothScrollTo(chip.left - (strip.width - chip.width) / 2, 0) }
+    }
+
+    // ---- Renderer events, on the GL thread ----
+    override fun state(label: String) { ui.post { onState(label) } }
+    override fun started(e: Effect) { running = e; ui.post { if (state == "IDLE") status.text = e.name } }
+    override fun failed(e: Effect, reason: String) {
+        ui.post {
+            status.text = reason
+            if (state != "IDLE") running?.let { paint(it) } // the old effect carries on
+        }
+    }
+
+    // ---- Settings ----
+    private fun openSettings() {
+        controls.visibility = View.GONE
+        settingsPanel.view.visibility = View.VISIBLE
+        settingsPanel.open()
+    }
+
+    override fun close() {
+        settingsPanel.view.visibility = View.GONE
+        controls.visibility = View.VISIBLE
+    }
+
+    override fun chosen(): Effect = effect!!
+    override fun saveProfiles(store: Boolean) {
+        renderer.looks = profiles.looks()
+        if (store) getSharedPreferences("app", MODE_PRIVATE).edit().putString("profiles", profiles.toJson()).apply()
+    }
+    override fun applySettings() {
+        renderer.transition = settings.transition
+        renderer.transitionMs = settings.transitionMs
+        renderer.governor.fixed = settings.tier()
+        camera.execute { detector.sensitivity = settings.sensitivity }
+    }
+    override fun restartCamera() {
+        forgetPlate("Camera changed. Capture the empty room again.")
+        startCamera()
+    }
+    override fun flipCamera() = flip()
+    override fun run(e: Effect) {
+        paint(e)
+        view.queueEvent { renderer.activate(e) }
+    }
+    override fun stop() { view.queueEvent { renderer.restore() } }
+    override fun diagnostics(): List<Pair<String, String>> {
+        val image = renderer.shot?.image
+        val runtime = Runtime.getRuntime()
+        return listOf(
+            "State" to state,
+            "Effect" to (running?.name ?: "–"),
+            "Frames per second" to "%.0f".format(renderer.fps),
+            "Draw time (CPU)" to "%.1f ms".format(renderer.drawMs),
+            "Segmentation" to if (segmentMs > 0) "%.1f ms".format(segmentMs) else "–",
+            "Hand tracking" to if (handsMs > 0) "%.1f ms".format(handsMs) else "–",
+            "Quality tier" to renderer.governor.current.name.lowercase(),
+            "Camera" to if (image == null) "–" else "${image.width} × ${image.height}",
+            "Graphics" to renderer.graphics,
+            "App memory" to "${(runtime.totalMemory() - runtime.freeMemory()) / 1_048_576} MB (Java heap)",
+            "Tracking restarts" to vision.errors.toString(),
+            "Graphics errors" to renderer.drawErrors.toString(),
+        )
     }
 
     private fun showTutorial() {
@@ -298,29 +383,28 @@ class MainActivity : ComponentActivity() {
 
     private fun label() {
         action.text = when {
-            state == "WINDOW" || state == "MAGIC" -> "Stop"
+            state == "WINDOW" || state == "MAGIC" || state == "SHIELD" -> "Stop"
             state != "IDLE" -> "Bring me back"
             effect?.coverage == "window" -> "Open window"
             effect?.coverage == "hands" -> "Start magic"
+            effect?.coverage == "aura" -> "Raise shield"
             else -> "Vanish"
         }
     }
 
     private fun onState(s: String) {
-        if (s.startsWith("ERROR")) { status.text = s; return }
         state = s
         label()
-        for (chip in chips) { chip.isEnabled = s == "IDLE"; chip.alpha = if (s == "IDLE") 1f else 0.45f }
-        val stop = if (gestures) " Thumbs down stops." else ""
+        val stop = if (handsOn) " Thumbs down stops." else ""
         if (s == "WINDOW") status.text = "Make an L with each hand. The empty room shows between them.$stop"
-        if (s == "MAGIC") status.text = (if (effect?.id == "magic") "One open hand lights up. Two hands raise rune shields." else "${effect?.name}: show your hands to the camera.") + stop
+        if (s == "SHIELD") status.text = "Your shield is up. Move your hands to send energy through it.$stop"
+        if (s == "MAGIC") status.text = (if (running?.id == "magic") "One open hand lights up. Two hands raise rune shields." else "${running?.name}: show your hands to the camera.") + stop
         if (s == "IDLE") status.text = "Ready."
     }
 
     private fun toggle() {
-        val idle = state == "IDLE"
-        if (idle && !hasPlate && effect?.coverage != "hands") { status.text = "${effect?.name} needs the empty room. Take the room photo first."; return }
-        if (idle) view.queueEvent { renderer.vanish() } else view.queueEvent { renderer.restore() }
+        val e = effect ?: return
+        if (state == "IDLE") view.queueEvent { renderer.activate(e) } else view.queueEvent { renderer.restore() }
     }
 
     private fun flip() {
@@ -427,7 +511,7 @@ class MainActivity : ComponentActivity() {
             val analysis = ImageAnalysis.Builder()
                 .setResolutionSelector(
                     ResolutionSelector.Builder().setResolutionStrategy(
-                        ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER),
+                        ResolutionStrategy(settings.resolution.split("x").let { Size(it[0].toInt(), it[1].toInt()) }, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER),
                     ).build(),
                 )
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
@@ -457,18 +541,23 @@ class MainActivity : ComponentActivity() {
         val e = effect
         try {
             if (captureRequested && !noModels()) collect(image, now)
-            if (!noModels() && renderer.needMask && frames++ % renderer.governor.tier.inferEvery == 0) findPerson(image, now)
+            if (!noModels() && renderer.needMask && frames++ % renderer.governor.current.inferEvery == 0) findPerson(image, now)
             if (!renderer.needMask) lastMask = null
-            val overlay = state == "WINDOW" || state == "MAGIC"
-            val wantsHands = e != null && (overlay || e.id == "portal" && renderer.needMask)
-            if (!noModels() && (wantsHands || gestures) && now - handsAt >= if (wantsHands) 30 else 100) {
+            val live = state == "WINDOW" || state == "MAGIC" || state == "SHIELD"
+            val id = running?.id
+            // Vanishing effects that react to hands share this thread with the person finder, so they ask less often.
+            val wantsHands = live || (id == "portal" || id == "armorscan") && renderer.needMask
+            val every = if (live) 30 else 100
+            if (!noModels() && (wantsHands || handsOn) && now - handsAt >= every) {
                 handsAt = now
+                val before = SystemClock.elapsedRealtime()
                 lastHands = vision.hands(image, now)
-                if (gestures && !countdown) {
+                handsMs = SystemClock.elapsedRealtime() - before + 0f
+                if (handsOn && !countdown) {
                     detector.aspect = image.width.toFloat() / image.height
                     detector.update(lastHands, now)?.let { g -> ui.post { onGesture(g) } }
                 }
-                if (overlay) follow(lastHands, now)
+                if (live) follow(lastHands, now)
             }
             // While nobody is being tracked the saved room still has to follow the light.
             val plate = platePixels
@@ -498,7 +587,8 @@ class MainActivity : ComponentActivity() {
         if (next.isNotEmpty()) handsSeen = now
         if (next.isNotEmpty() || now - handsSeen >= 250) {
             smooth = if (next.size == smooth.size) next.mapIndexed { k, hand ->
-                hand.mapIndexed { i, q -> Point(smooth[k][i].x * 0.35f + q.x * 0.65f, smooth[k][i].y * 0.35f + q.y * 0.65f) }
+                hand.mapIndexed { i, q -> val h = settings.handSmoothing
+                    Point(smooth[k][i].x * h + q.x * (1 - h), smooth[k][i].y * h + q.y * (1 - h)) }
             } else next
         }
         val box = Hands.window(smooth)
@@ -509,7 +599,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun magic(aspect: Float, now: Long): Magic? {
-        if (state != "MAGIC") { smooth = if (state == "WINDOW") smooth else emptyList(); magicLevel = 0f; magicAt = now; return null }
+        if (state != "MAGIC") { smooth = if (state == "WINDOW" || state == "SHIELD") smooth else emptyList(); magicLevel = 0f; magicAt = now; return null }
         magicLevel = if (smooth.isEmpty()) 0f else minOf(1f, magicLevel + (now - magicAt) / 220f)
         magicAt = now
         val landmarks = FloatArray(84)
@@ -523,7 +613,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun findPerson(image: Bitmap, now: Long) {
+        val before = SystemClock.elapsedRealtime()
         val next = vision.segment(image, now) ?: return
+        segmentMs = SystemClock.elapsedRealtime() - before + 0f
         val small = ByteArray(SW * SH) { next.data[(it / SW) * next.height / SH * next.width + (it % SW) * next.width / SW] }
         // Keep the last good mask if tracking drops.
         if (Plate.personFraction(small) > 0.01) {
@@ -539,7 +631,7 @@ class MainActivity : ComponentActivity() {
                 lastBox = if (lastMask == null) b else FloatArray(4) { (lastBox[it] + b[it]) / 2 }
             }
             lastMask?.takeIf { it.data.size == next.data.size }?.let { old ->
-                for (i in next.data.indices) next.data[i] = maxOf(next.data[i].toInt() and 255, (old.data[i].toInt() and 255) * 55 / 100).toByte()
+                for (i in next.data.indices) next.data[i] = maxOf(next.data[i].toInt() and 255, ((old.data[i].toInt() and 255) * settings.maskSmoothing).toInt()).toByte()
             }
             lastMask = next
         }
@@ -557,21 +649,22 @@ class MainActivity : ComponentActivity() {
     private fun onGesture(g: String) {
         if (countdown || tutorial?.isShowing == true) return
         val now = SystemClock.elapsedRealtime()
-        if (state == "WINDOW" || state == "MAGIC") {
+        if (state == "WINDOW" || state == "MAGIC" || state == "SHIELD") {
             // Other shapes are part of playing with the effect, so only one of them stops it.
             if (g == "thumb-down" && cooldown.tryFire(now)) toggle()
             return
         }
-        if (state == "VANISHED") {
-            if ((g == "open" || g == effect?.gesture) && cooldown.tryFire(now)) toggle()
+        if (state == "VANISHED" && (g == "open" || g == running?.gesture)) {
+            if (cooldown.tryFire(now)) toggle()
             return
         }
+        // Another effect's gesture while you are gone switches to it.
         val e = effects.firstOrNull { it.gesture == g } ?: return
-        if (state != "IDLE" || !cooldown.tryFire(now)) return
-        choose(e)
-        if (!hasPlate && e.coverage != "hands") { status.text = "${e.name} needs the empty room. Take the room photo first."; return }
+        if ((state != "IDLE" && state != "VANISHED") || !cooldown.tryFire(now)) return
         status.text = "${gestureDefs.getValue(g).title}: ${e.name}"
-        view.queueEvent { renderer.select(e); renderer.vanish() }
+        val idle = state == "IDLE"
+        choose(e)
+        if (idle) view.queueEvent { renderer.activate(e) }
     }
 
     // Debug builds only: drives every effect for the emulator test (see .github/workflows/android.yml).
@@ -595,7 +688,13 @@ class MainActivity : ComponentActivity() {
                 val shot = renderer.shot?.image ?: return@postDelayed
                 usePlate(shot)
                 ui.postDelayed({ toggle() }, 500)
-                ui.postDelayed({ Log.i("VanishARTest", "STATE $state") }, 6000)
+                ui.postDelayed({
+                    Log.i("VanishARTest", "STATE $state")
+                    // Switch without stopping.
+                    val next = effects.first { it.id == "water" }
+                    choose(next)
+                    ui.postDelayed({ Log.i("VanishARTest", if (state == "VANISHED" && running?.id == next.id) "SWITCH_OK ${next.id}" else "SWITCH_FAIL $state ${running?.id}") }, 8000)
+                }, 6000)
             }, 3000)
         }, 5000)
     }

@@ -5,3 +5,7 @@ export * from './gestures';
 export * from './governor';
 export * from './updates';
 export * from './tutorial';
+export * from './lifecycle';
+export * from './settings';
+export * from './vision';
+export * from './shaderWrap';
