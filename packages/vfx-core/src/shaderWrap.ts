@@ -10,7 +10,7 @@ const PACE = 'uniform float uPace;\n#define uTime (uTime * uPace)\n';
 export function wrapCover(common: string, grade: string, source: string, overlay: boolean): string {
   const main = overlay
     ? 'void main() {\n  effectMain();\n  float m = max(o.a, max(o.r, max(o.g, o.b)));\n  if (m > 0.0) o.rgb = grade(o.rgb / m) * m;\n  o *= uOpacity;\n}\n'
-    : 'void main() {\n  effectMain();\n  if (o.a > 0.0) {\n    vec3 c = o.rgb / o.a;\n    float w = smoothstep(0.03, 0.2, min(distance(c, self(vUv)), distance(c, room(vUv))));\n    o.rgb = mix(c, grade(c), w) * o.a;\n  }\n}\n';
+    : 'void main() {\n  effectMain();\n  if (o.a > 0.0 && (uTint > 0.0 || uBright != 1.0 || uGlow > 0.0)) {\n    vec3 c = o.rgb / o.a;\n    float w = smoothstep(0.03, 0.2, min(distance(c, self(vUv)), distance(c, room(vUv))));\n    o.rgb = mix(c, grade(c), w) * o.a;\n  }\n}\n';
   return `${VERSION}${common}${grade}${source.replace('void main()', RENAMED)}\n${main}`;
 }
 
