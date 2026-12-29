@@ -1,0 +1,1 @@
+{"id": "reality", "name": "Reality Break", "coverage": "full", "timings": {"chargeMs": 250, "coverMs": 1500, "holdMs": 250, "revealMs": 900}, "cover": "reality.frag", "gesture": "two-pinky", "particles": {"vert": "fragments.vert", "frag": "fragment.frag", "mesh": "quad", "count": 1800, "blend": "over"}, "controls": ["edge", "distortion"]}

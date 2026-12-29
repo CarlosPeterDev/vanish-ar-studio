@@ -40,6 +40,14 @@ export class TransitionMachine {
     return false;
   }
 
+  /** Straight back to idle, raw picture. Only for unrecoverable drawing errors. */
+  reset(): void {
+    this.phase = 'idle';
+    this.elapsed = 0;
+    this.plate = false;
+    this.restoring = false;
+  }
+
   /** App hidden or camera lost: settle without ever changing what is beneath. */
   suspend(): void {
     this.phase = this.plate ? 'vanished' : 'idle';

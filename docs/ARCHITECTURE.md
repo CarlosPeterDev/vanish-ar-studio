@@ -31,6 +31,19 @@ Gestures: hand landmarker at about ten frames a second, only when switched on.
 
 States: `IDLE → CHARGING → COVERING → VANISHED → RESTORING → IDLE`. See `packages/vfx-core/spec/state-machine.json`.
 
+## 3a. Switching and recovery (2.3)
+`EffectLifecycle` (TypeScript and Kotlin) is the only owner of the running effect. A request while another effect
+runs loads the new one, retracts the old one at double speed, then starts the new one; the newest request wins and a
+failed load leaves the old one running. The camera is not part of it.
+
+Each MediaPipe task has its own clock that only moves forward, and is rebuilt after an error, because it rejects an
+earlier timestamp and stays broken after any error. That was the Portal freeze: the frame loop passed the animation
+frame time and the gesture watcher passed `performance.now()` to the same hand tracker, and the thrown error ended
+the frame loop. The loop now also catches errors and returns to the plain camera.
+
+Shaders are compiled one at a time while idle. A person's adjustments are added around the effect shaders at compile
+time (`shaderWrap`), so the designed look is unchanged at default settings and the swap stays hidden at any setting.
+
 ## 4. Structure
 `packages/vfx-core` · `apps/web` · `apps/android` · `apps/windows` · `docs` · `.github/workflows` · `ci`.
 

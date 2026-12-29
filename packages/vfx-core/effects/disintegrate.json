@@ -1,0 +1,1 @@
+{"id": "disintegrate", "name": "Hologram Disintegration", "coverage": "full", "timings": {"chargeMs": 300, "coverMs": 1800, "holdMs": 250, "revealMs": 900}, "cover": "disintegrate.frag", "gesture": "two-love", "particles": {"vert": "disintegrate.vert", "frag": "spark.frag", "mesh": "quad", "count": 6000, "blend": "add"}, "controls": ["edge", "intensity"]}

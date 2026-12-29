@@ -6,8 +6,10 @@ export interface EffectManifest {
   name: string;
   /** The hand gesture that starts it (an id from effects/gestures.json). */
   gesture: string;
-  /** 'full' obscures the subject before the swap; 'none' swaps at once; 'window' and 'hands' are live overlays that follow the hands. */
-  coverage: 'full' | 'none' | 'window' | 'hands';
+  /** 'full' obscures the subject before the swap; 'none' swaps at once; 'window' and 'hands' are live overlays that follow the hands; 'aura' is a live overlay around the body. */
+  coverage: 'full' | 'none' | 'window' | 'hands' | 'aura';
+  /** Extra settings this effect's shaders respond to. */
+  controls?: ('edge' | 'distortion' | 'intensity')[];
   timings: Timings;
   cover?: string;
   particles?: Particles;
@@ -20,7 +22,7 @@ export function validateManifest(raw: unknown): EffectManifest {
   if (!/^[a-z][a-z0-9-]*$/.test(m.id ?? '')) fail('id must be kebab-case');
   if (!m.name) fail('name is required');
   if (!m.gesture) fail('gesture is required');
-  if (!['full', 'none', 'window', 'hands'].includes(m.coverage)) fail('coverage must be "full", "none", "window" or "hands"');
+  if (!['full', 'none', 'window', 'hands', 'aura'].includes(m.coverage)) fail('coverage must be "full", "none", "window", "hands" or "aura"');
   for (const k of ['chargeMs', 'coverMs', 'holdMs', 'revealMs'] as const) {
     const v = m.timings?.[k];
     if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 10000) fail(`timings.${k} must be 0..10000`);

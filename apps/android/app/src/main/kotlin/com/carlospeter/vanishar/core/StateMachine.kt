@@ -32,6 +32,14 @@ class TransitionMachine(private var timings: Timings) {
         return false
     }
 
+    /** Straight back to idle. Only for unrecoverable drawing errors. */
+    fun reset() {
+        phase = Phase.IDLE
+        elapsed = 0.0
+        plate = false
+        restoring = false
+    }
+
     /** App hidden or camera lost: settle without ever changing what is beneath. */
     fun suspend() {
         phase = if (plate) Phase.VANISHED else Phase.IDLE

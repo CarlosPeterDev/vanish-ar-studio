@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.3.0
+
+What's new:
+- Switch effects while one is running: no need to stop first, and the camera keeps running.
+- Six new effects, 40 in all: Optical Cloaking, Hologram Disintegration, Armor Scan, Quantum Teleport, Energy Shield and Reality Break.
+- A settings centre: colours, glow, speed, durations, particles, smoothing, camera, quality and diagnostics.
+- Profiles for each effect, and presets: Armor, Ghost, Advanced Hologram, Cinematic Cloaking and Quantum.
+- Switching styles: fade, dissolve, particles or holographic.
+
+Fixed:
+- Windows and web: Mystic Portal could freeze the picture. The hand tracker was given timestamps from two clocks.
+- A tracking or graphics error now recovers instead of stopping the picture.
+- Android: Mystic Portal asks for hands less often, leaving more time to find the person.
+- Windows: the window reloads itself if its page process dies.
+
 ## 2.2.0
 
 What's new:

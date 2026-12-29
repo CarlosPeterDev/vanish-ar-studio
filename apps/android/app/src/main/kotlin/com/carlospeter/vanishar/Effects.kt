@@ -2,12 +2,16 @@ package com.carlospeter.vanishar
 
 import android.content.res.AssetManager
 import com.carlospeter.vanishar.core.GestureDef
+import com.carlospeter.vanishar.core.Playable
 import com.carlospeter.vanishar.core.Timings
 import org.json.JSONArray
 import org.json.JSONObject
 
 data class Particles(val vert: String, val frag: String, val mesh: String, val count: Int, val minCount: Int, val additive: Boolean)
-data class Effect(val id: String, val name: String, val gesture: String, val coverage: String, val timings: Timings, val cover: String?, val particles: Particles?) {
+data class Effect(
+    override val id: String, val name: String, val gesture: String, override val coverage: String, override val timings: Timings,
+    val cover: String?, val particles: Particles?, val controls: List<String> = emptyList(),
+) : Playable {
     override fun toString() = name
 }
 
@@ -24,6 +28,7 @@ fun loadEffects(assets: AssetManager): List<Effect> {
             Timings(t.getDouble("chargeMs"), t.getDouble("coverMs"), t.getDouble("holdMs"), t.getDouble("revealMs")),
             if (o.has("cover")) o.getString("cover") else null,
             p?.let { Particles(it.getString("vert"), it.getString("frag"), it.getString("mesh"), it.getInt("count"), it.optInt("minCount", 1), it.getString("blend") == "add") },
+            o.optJSONArray("controls")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
         )
     }
 }

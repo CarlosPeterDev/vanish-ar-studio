@@ -98,6 +98,11 @@ void app.whenReady().then(async () => {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) e.preventDefault(); });
   menu();
+  // If the page's process dies (a graphics driver reset, for one), bring it back. The virtual camera stays.
+  win.webContents.on('render-process-gone', (_e, details) => {
+    console.error('render process gone', details.reason);
+    if (details.reason !== 'clean-exit') setTimeout(() => { if (!win.isDestroyed()) win.webContents.reload(); }, 1000);
+  });
   // Hotkeys work even while another app (a video call, OBS) has focus.
   if (!smoke && !cameraTest) for (const [keys, id] of [['Ctrl+Alt+V', 'vanish'], ['Ctrl+Alt+R', 'restore'], ['Ctrl+Alt+C', 'countdown']]) globalShortcut.register(keys, () => click(id));
   await win.loadURL(`app://vanishar/index.html${smoke || cameraTest ? '?demo' : ''}`);

@@ -39,12 +39,15 @@ const magicFor = (n) => {
   });
   return { landmarks, palms, count: n, level: 1 };
 };
-window.shot = (id, coverage, plate, { lost = false, state = 'COVERING', time = 3, window = null, quality = 1, hands = null } = {}) => {
-  r.draw({ frame: { state, coverage, plate }, effect: effects.find((e) => e.id === id), time, video: scene.live, mask: lost ? null : scene.mask, gain: [1, 1, 1], box, window, quality, magic: hands === null ? null : magicFor(hands) });
+window.shot = (id, coverage, plate, { lost = false, state = 'COVERING', time = 3, window = null, quality = 1, hands = null, look = undefined, blend = null } = {}) => {
+  r.draw({ frame: { state, coverage, plate }, effect: effects.find((e) => e.id === id), time, video: scene.live, mask: lost ? null : scene.mask, gain: [1, 1, 1], box, window, quality, look, magic: hands === null ? null : magicFor(hands) });
+  if (blend) r.blend(blend[0], blend[1], time);
   const gl = c.getContext('webgl2');
   const px = new Uint8Array(W * H * 4);
   gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
   return { px: Array.from(px), png: c.toDataURL(), error: gl.getError() };
 };
+window.snapshot = () => r.snapshot();
+window.compileAll = () => { const bad = []; for (const e of effects) try { r.prepare(e); } catch (x) { bad.push(`${e.id}: ${x.message}`); } return bad; };
 window.ready = true;
 </script>

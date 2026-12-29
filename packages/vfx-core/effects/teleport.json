@@ -1,0 +1,1 @@
+{"id": "teleport", "name": "Quantum Teleport", "coverage": "full", "timings": {"chargeMs": 350, "coverMs": 1500, "holdMs": 250, "revealMs": 900}, "cover": "teleport.frag", "gesture": "two-three", "particles": {"vert": "teleport.vert", "frag": "spark.frag", "mesh": "quad", "count": 3500, "blend": "add"}, "controls": ["edge", "distortion"]}

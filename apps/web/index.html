@@ -52,6 +52,24 @@
   #hint > span:nth-child(2) { flex: 1; display: grid; min-width: 0; }
   #hint small { color: var(--soft); font-size: 12px; }
   #hint em { font-style: normal; font-size: 12px; color: var(--gold); white-space: nowrap; }
+  #settings { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: 100dvh; width: min(100vw, 400px); border-radius: 18px 0 0 18px; overflow-y: auto; z-index: 5; }
+  #settings header { padding: 0; justify-content: space-between; }
+  #settings h3 { font-size: 14px; margin: 14px 0 6px; }
+  #tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0; }
+  #tabs button { padding: 5px 9px; font-size: 12px; border-radius: 99px; }
+  #tabs button[aria-selected=true] { border-color: var(--gold); background: #2b2040; }
+  #settings section[hidden], #for-effect[hidden] { display: none; }
+  #settings label { margin: 10px 0; font-size: 14px; }
+  #settings .row { justify-content: flex-start; }
+  .entry { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .entry span { flex: 1 1 100%; font-size: 13px; }
+  .entry small { color: var(--soft); display: block; }
+  .entry button { padding: 5px 9px; font-size: 12px; }
+  #s-name { flex: 1; font: inherit; color: inherit; background: #221c36; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  input[type=color] { width: 44px; height: 30px; border: 0; background: none; }
+  #s-diagnostics { width: 100%; font-size: 13px; border-collapse: collapse; }
+  #s-diagnostics td { padding: 4px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  #s-diagnostics td:last-child { text-align: right; color: var(--soft); }
   #tutorial { width: min(94vw, 760px); max-height: 88dvh; }
   #tutorial ol { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; }
   #lessons { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -89,12 +107,47 @@
     </div>
   </nav>
   <dialog id="settings">
-    <h2>Settings</h2>
-    <label>Hand gestures <input type="checkbox" id="gestures"></label>
-    <p>Every effect has its own gesture; the tutorial shows them all. To come back, repeat the gesture, or close your hand and open it again. Thumbs down stops the hand window and the hand magic.</p>
-    <label>Gesture sensitivity <input type="range" id="sensitivity" min="0" max="1" step="0.1" value="0.5"></label>
-    <label>Quality <select id="quality"><option value="auto">Auto</option><option value="ultra-lite">Ultra-Lite</option><option value="balanced">Balanced</option><option value="cinematic">Cinematic</option></select></label>
-    <form method="dialog" class="row"><button class="primary">Done</button></form>
+    <header><h2>Settings</h2><form method="dialog"><button class="primary">Done</button></form></header>
+    <div id="tabs" role="tablist">
+      <button data-tab="general">General</button><button data-tab="camera">Camera</button><button data-tab="effects">Effects</button><button data-tab="appearance">Appearance</button><button data-tab="animation">Animation</button><button data-tab="tracking">Tracking</button><button data-tab="performance">Performance</button><button data-tab="virtual">Virtual camera</button><button data-tab="profiles">Presets</button><button data-tab="diagnostics">Diagnostics</button>
+    </div>
+    <div id="for-effect"><label>Effect <select id="s-effect"></select></label><div class="row"><button id="s-run">▶ Try it</button><button id="s-reset">Restore this effect's defaults</button></div></div>
+    <section data-panel="general">
+      <label title="Start effects with your hands">Hand gestures <input type="checkbox" id="gestures"></label>
+      <p>Every effect has its own gesture; the tutorial shows them all. To come back, repeat the gesture, or close your hand and open it again. Thumbs down stops the live effects.</p>
+      <label title="Higher reacts faster">Gesture sensitivity <input type="range" id="sensitivity" min="0" max="1" step="0.1"></label>
+      <label title="How one effect changes into the next">Switching style <select id="s-transition"><option value="effect">The effect's own</option><option value="fade">Fade</option><option value="dissolve">Dissolve</option><option value="particles">Particles</option><option value="holographic">Holographic</option></select></label>
+      <label>Switching duration <input type="range" id="s-transitionMs" min="100" max="1500" step="50"></label>
+    </section>
+    <section data-panel="camera">
+      <label>Camera <select id="s-camera"></select></label>
+      <label>Resolution <select id="s-resolution"><option value="640x480">640 × 480</option><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080</option></select></label>
+      <label>Camera frame rate <select id="s-cameraFps"><option value="15">15</option><option value="30">30</option><option value="60">60</option></select></label>
+      <label title="Only changes what you see here">Mirror the preview <input type="checkbox" id="s-mirror"></label>
+      <p>The camera gives the closest it can to what you ask. Changing resolution needs a new room photo. Rotate the camera or phone to change orientation.</p>
+    </section>
+    <section data-panel="effects"><p id="s-about"></p><div id="s-available"></div></section>
+    <section data-panel="appearance"><div id="s-colours"></div><div data-controls="appearance"></div></section>
+    <section data-panel="animation"><div data-controls="animation"></div><div data-controls="particles"></div></section>
+    <section data-panel="tracking">
+      <label title="Higher keeps edges steadier but trails behind fast movement">Outline smoothing <input type="range" id="s-maskSmoothing" min="0" max="0.85" step="0.05"></label>
+      <label title="Higher keeps hand effects steadier">Hand smoothing <input type="range" id="s-handSmoothing" min="0" max="0.85" step="0.05"></label>
+      <p>How often the outline is measured follows the quality setting under Performance.</p>
+    </section>
+    <section data-panel="performance">
+      <label title="Auto lowers and raises quality to keep the frame rate">Quality <select id="quality"><option value="auto">Automatic</option><option value="ultra">Ultra</option><option value="high">High</option><option value="balanced">Balanced</option><option value="performance">Performance</option></select></label>
+      <label>Target frame rate <select id="s-targetFps"><option value="24">24</option><option value="30">30</option><option value="60">60</option></select></label>
+      <label title="Lowest quality and at most 24 frames a second">Battery saver <input type="checkbox" id="s-batterySaver"></label>
+    </section>
+    <section data-panel="virtual"><p id="s-virtual"></p></section>
+    <section data-panel="profiles">
+      <p>Presets set real values for one effect. Preview one, then keep it or undo.</p>
+      <div id="s-presets"></div>
+      <h3>Your profiles for this effect</h3>
+      <div class="row"><input id="s-name" placeholder="Profile name" maxlength="40"><button id="s-save">Save current settings</button></div>
+      <div id="s-profiles"></div>
+    </section>
+    <section data-panel="diagnostics"><table id="s-diagnostics"></table></section>
   </dialog>
   <dialog id="tutorial">
     <h2>How it works</h2>

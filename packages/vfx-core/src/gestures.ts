@@ -82,7 +82,7 @@ export function handShape(h: Hand): Shape {
   return { id, open: count === 4 && thumb, fist: count === 0 && !thumb };
 }
 
-const PAIRS: Record<string, string> = { gun: 'frame', 'point-up': 'two-point', peace: 'two-peace', 'thumb-up': 'two-thumbs' };
+const PAIRS: Record<string, string> = { gun: 'frame', 'point-up': 'two-point', peace: 'two-peace', 'thumb-up': 'two-thumbs', ok: 'two-ok', love: 'two-love', rock: 'two-rock', three: 'two-three', call: 'two-call', pinky: 'two-pinky' };
 
 export class GestureDetector {
   private trail: { t: number; x: number; y: number }[] = [];

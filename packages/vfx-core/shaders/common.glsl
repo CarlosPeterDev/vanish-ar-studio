@@ -15,6 +15,7 @@ float fbm(vec2 p) { return 0.5 * noise(p) + 0.28 * noise(p * 2.1) + 0.15 * noise
 uniform sampler2D uVideo, uPlate;   // the person as the camera sees them, and the empty room
 uniform vec3 uGain;          // lighting match for the room
 uniform float uReturning;    // 1 while restoring
+uniform float uEdge, uDistort, uIntensity;   // per-effect controls, 1 is the designed look
 // Runs 0 -> 2 across a whole transition, and backwards while the person comes back.
 float progress() { return (uDispersing > 0.5) != (uReturning > 0.5) ? 2.0 - uCoverage : uCoverage; }
 float gone() { return min(progress(), 1.0); }   // how much of the person has been taken away

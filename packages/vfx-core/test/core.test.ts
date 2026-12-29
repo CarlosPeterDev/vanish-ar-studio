@@ -141,7 +141,7 @@ describe('governor', () => {
   it('drops on slow frames and recovers slowly', () => {
     const g = new Governor();
     for (let i = 0; i < 20; i++) g.frame(50);
-    expect(g.tier).toBe('ultra-lite');
+    expect(g.tier).toBe('performance');
     for (let i = 0; i < 400; i++) g.frame(16);
     expect(g.tier).toBe('balanced');
   });

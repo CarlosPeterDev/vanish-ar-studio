@@ -1,0 +1,1 @@
+{"id": "optical", "name": "Optical Cloaking", "coverage": "full", "timings": {"chargeMs": 250, "coverMs": 1600, "holdMs": 250, "revealMs": 900}, "cover": "optical.frag", "gesture": "two-ok", "controls": ["edge", "distortion"]}

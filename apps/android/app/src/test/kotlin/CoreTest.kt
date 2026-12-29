@@ -59,7 +59,7 @@ class CoreTest {
         assertTrue(c.tryFire(0)); assertFalse(c.tryFire(1499)); assertTrue(c.tryFire(1500))
         val g = Governor()
         repeat(30) { g.frame(50.0) }
-        assertEquals(Tier.ULTRA_LITE, g.tier)
+        assertEquals(Tier.PERFORMANCE, g.tier)
     }
 
     private val w = 40

@@ -1,6 +1,9 @@
 /** Desktop only: mirrors what VanishAR shows into the "VanishAR Camera" device, unmirrored, as others see you. */
 interface Sink { send(rgba: ArrayBuffer): Promise<boolean> }
 
+/** For diagnostics: null outside the Windows app. */
+export let cameraWatched: boolean | null = null;
+
 export function feedVirtualCamera(picture: () => CanvasImageSource & { width?: number; height?: number; videoWidth?: number; videoHeight?: number }) {
   const sink = (window as unknown as { vanishCamera?: Sink }).vanishCamera;
   if (!sink) return;
@@ -17,6 +20,7 @@ export function feedVirtualCamera(picture: () => CanvasImageSource & { width?: n
         c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
         c.drawImage(src, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k);
         watched = await sink.send(c.getImageData(0, 0, W, H).data.buffer);
+        cameraWatched = watched;
       }
     } catch (e) { console.error('virtual camera', e); }
     // Full rate only while an app is watching.

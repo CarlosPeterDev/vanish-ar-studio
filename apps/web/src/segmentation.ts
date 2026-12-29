@@ -1,5 +1,5 @@
 import { FilesetResolver, HandLandmarker, ImageSegmenter } from '@mediapipe/tasks-vision';
-import type { Hand } from '@vanishar/vfx-core';
+import { RecoveringTask, type Hand } from '@vanishar/vfx-core';
 import type { Mask } from './renderer';
 
 const REMOTE = 'https://storage.googleapis.com/mediapipe-models/';
@@ -21,21 +21,18 @@ async function gpuThenCpu<T>(make: (delegate: 'GPU' | 'CPU') => Promise<T>): Pro
   try { return await make('GPU'); } catch { return make('CPU'); }
 }
 
-export class Segmenter {
-  private constructor(private task: ImageSegmenter) {}
-
-  static async create(): Promise<Segmenter> {
+/** Person confidence as bytes, or null if this frame produced no mask. */
+export const segmenter = () => new RecoveringTask<ImageSegmenter, HTMLVideoElement, Mask | null>(
+  async () => {
     const [fs, path] = [await files(), await model(SEGMENTER)];
-    return new Segmenter(await gpuThenCpu((delegate) => ImageSegmenter.createFromOptions(fs, {
+    return gpuThenCpu((delegate) => ImageSegmenter.createFromOptions(fs, {
       baseOptions: { modelAssetPath: path, delegate },
       runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false,
-    })));
-  }
-
-  /** Person confidence as bytes, or null if this frame produced no mask. */
-  run(video: HTMLVideoElement, now: number): Mask | null {
+    }));
+  },
+  (task, video, stamp) => {
     let out: Mask | null = null;
-    this.task.segmentForVideo(video, now, (r) => {
+    task.segmentForVideo(video, stamp, (r) => {
       const m = r.confidenceMasks?.[0];
       if (!m) return;
       const f = m.getAsFloat32Array();
@@ -44,20 +41,17 @@ export class Segmenter {
       out = { data, width: m.width, height: m.height };
     });
     return out;
-  }
-}
+  },
+  (task) => task.close(),
+);
 
-export class Hands {
-  private constructor(private task: HandLandmarker) {}
-
-  static async create(): Promise<Hands> {
+export const handTracker = () => new RecoveringTask<HandLandmarker, HTMLVideoElement, Hand[]>(
+  async () => {
     const [fs, path] = [await files(), await model(HANDS)];
-    return new Hands(await gpuThenCpu((delegate) => HandLandmarker.createFromOptions(fs, {
+    return gpuThenCpu((delegate) => HandLandmarker.createFromOptions(fs, {
       baseOptions: { modelAssetPath: path, delegate }, runningMode: 'VIDEO', numHands: 2,
-    })));
-  }
-
-  run(video: HTMLVideoElement, now: number): Hand[] {
-    return this.task.detectForVideo(video, now).landmarks;
-  }
-}
+    }));
+  },
+  (task, video, stamp) => task.detectForVideo(video, stamp).landmarks,
+  (task) => task.close(),
+);

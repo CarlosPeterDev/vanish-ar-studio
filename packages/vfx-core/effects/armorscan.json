@@ -1,0 +1,1 @@
+{"id": "armorscan", "name": "Armor Scan", "coverage": "full", "timings": {"chargeMs": 200, "coverMs": 2200, "holdMs": 250, "revealMs": 1100}, "cover": "armorscan.frag", "gesture": "two-rock", "controls": ["edge", "intensity"]}
