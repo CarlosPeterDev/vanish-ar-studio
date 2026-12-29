@@ -153,6 +153,7 @@ export function settingsUi(ctx: SettingsContext) {
     for (const b of dialog.querySelectorAll<HTMLButtonElement>('#tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
     for (const p of dialog.querySelectorAll<HTMLElement>('section[data-panel]')) p.hidden = p.dataset.panel !== name;
     render();
+    diagnose();
   };
   for (const b of dialog.querySelectorAll<HTMLButtonElement>('#tabs button')) b.onclick = () => show(b.dataset.tab!);
 
@@ -169,7 +170,6 @@ export function settingsUi(ctx: SettingsContext) {
       void listCameras();
       window.clearInterval(timer);
       timer = window.setInterval(diagnose, 500);
-      diagnose();
       dialog.show(); // beside the picture, so changes can be watched
     },
     refresh() { if (dialog.open) render(); },

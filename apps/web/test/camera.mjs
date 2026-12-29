@@ -8,7 +8,7 @@ const server = await createServer({ root, server: { port: 5198, strictPort: true
 await server.listen();
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'], executablePath: process.env.CHROME_PATH || undefined });
 let failed = 0;
-const check = (ok, name) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`); if (!ok) failed++; };
+const check = (ok, name) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`); if (!ok) { failed++; if (process.env.CI) console.log(`::error::${name}`); } };
 try {
   const page = await browser.newPage();
   await page.addInitScript(() => localStorage.setItem('seenTutorial', '1'));

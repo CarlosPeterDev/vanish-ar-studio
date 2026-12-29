@@ -9,8 +9,14 @@ const server = await createServer({ root, server: { port: 5199, strictPort: true
 await server.listen();
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'], executablePath: process.env.CHROME_PATH || undefined });
 let failed = 0;
-const check = (ok, name) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`); if (!ok) failed++; };
+// On GitHub a failure is also written as an annotation, so it can be read without the job log.
+const report = (text) => { if (process.env.CI) console.log(`::error::${String(text).replace(/\s+/g, ' ').slice(0, 600)}`); };
+const check = (ok, name) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`); if (!ok) { failed++; report(name); } };
 try {
+  const { readFileSync } = await import('node:fs');
+  const list = JSON.parse(readFileSync(new URL('../../../packages/vfx-core/effects/index.json', import.meta.url))).map((id) => JSON.parse(readFileSync(new URL(`../../../packages/vfx-core/effects/${id}.json`, import.meta.url))));
+  // ONLY=app skips the slow pixel tests while working on the app flows.
+  if (process.env.ONLY !== 'app') {
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.log('page error:', e.message));
   await page.goto('http://localhost:5199/test/render.html');
@@ -29,7 +35,6 @@ try {
   /** Share of subject pixels that change when the layer beneath is swapped: what a viewer could see. */
   const visible = (a, b) => subject.filter((i) => Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 12).length / subject.length;
 
-  const list = await page.evaluate(() => window.effects);
   for (const e of list.filter((x) => x.coverage === 'full')) {
     await shot(`${e.id}-half`, e.id, 0.55, false);
     let worst = 0;
@@ -114,9 +119,11 @@ try {
     }
   }
 
+  }
+
   // The app itself: capture, confirm, vanish, restore, and the idle bypass.
   const app = await browser.newPage();
-  app.on('pageerror', (e) => { console.log('page error:', e.message); failed++; });
+  app.on('pageerror', (e) => { console.log('page error:', e.message); report(e.message); failed++; });
   await app.goto('http://localhost:5199/?demo');
   const state = (s) => app.waitForFunction((x) => document.getElementById('state').textContent === x, s, { timeout: 60000 });
   await app.click('#open-tutorial');
@@ -213,6 +220,10 @@ try {
     await cam.waitForFunction(() => document.getElementById('state').textContent === 'VANISHED', null, { timeout: 90000 });
     check(true, 'segmentation: bat vanish completes on a camera stream');
   }
+} catch (e) {
+  console.log('ERROR', e.message);
+  report(e.message);
+  failed++;
 } finally {
   await browser.close();
   await server.close();
